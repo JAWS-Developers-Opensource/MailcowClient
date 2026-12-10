@@ -7,16 +7,17 @@ import { accountKey, DesktopStore } from '../src/electron/core/desktop-store';
 
 describe('notification settings and mailbox checkpoints', () => {
     it('never sends a toast for an initial mailbox snapshot or UIDVALIDITY reset', () => {
-        expect(advanceInbox(undefined, { validity: 'A', lastUid: 800 }).newMail).toBe(false);
-        expect(advanceInbox({ validity: 'A', lastUid: 5 }, { validity: 'B', lastUid: 800 }).newMail).toBe(false);
+        expect(advanceInbox(undefined, { validity: 'A', lastUid: 800, unreadUids: [800] }).newMail).toBe(false);
+        expect(advanceInbox({ validity: 'A', lastUid: 5 }, { validity: 'B', lastUid: 800, unreadUids: [800] }).newMail).toBe(false);
     });
     it('notifies once when new mail arrives and never rewinds on deletion', () => {
         const old = { validity: 'A', lastUid: 40 };
-        const arriving = { validity: 'A', lastUid: 41 };
+        const arriving = { validity: 'A', lastUid: 41, unreadUids: [41] };
         const delta = advanceInbox(old, arriving);
         expect(delta.newMail).toBe(true);
         expect(advanceInbox(delta.checkpoint, arriving).newMail).toBe(false);
-        expect(advanceInbox(delta.checkpoint, old).checkpoint).toEqual(arriving);
+        expect(advanceInbox(delta.checkpoint, { ...old, unreadUids: [] }).checkpoint).toEqual({ validity: 'A', lastUid: 41 });
+        expect(advanceInbox(old, { validity: 'A', lastUid: 41, unreadUids: [] }).newMail).toBe(false);
     });
     it('can change just the lead time without enabling private previews', () => {
         expect(applyPreferences(defaultPreferences, { leadMinutes: 5 })).toEqual({ ...defaultPreferences, leadMinutes: 5, preview: false });

@@ -67,7 +67,6 @@ const ComposeEmailComponent: React.FC<ComposeEmailProps> = ({
         exec('fontSize', '3');
         const selection = window.getSelection();
         if (selection && selection.rangeCount > 0) {
-            const range = selection.getRangeAt(0);
             const fontElements = editorRef.current?.querySelectorAll('font[size="3"]');
             fontElements?.forEach((el) => {
                 (el as HTMLElement).style.fontSize = newSize + 'px';
@@ -100,7 +99,7 @@ const ComposeEmailComponent: React.FC<ComposeEmailProps> = ({
         setSending(true);
         try {
             const bodyHtml = getHtmlContent();
-            const result = await window.electron.smtpSendEmail({
+            const result = await window.electron.mail.send({
                 to,
                 cc: cc || undefined,
                 bcc: bcc || undefined,
@@ -114,8 +113,8 @@ const ComposeEmailComponent: React.FC<ComposeEmailProps> = ({
             } else {
                 addNotification('Mail', `Send failed: ${result.error}`, 'error');
             }
-        } catch (e: any) {
-            addNotification('Mail', `Error: ${e.message}`, 'error');
+        } catch (e: unknown) {
+            addNotification('Mail', `Error: ${e instanceof Error ? e.message : String(e)}`, 'error');
         }
         setSending(false);
     };

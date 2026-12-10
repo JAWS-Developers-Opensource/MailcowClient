@@ -12,8 +12,8 @@ import { defaultPreferences, type DesktopBridge } from '../src/electron/core/des
 
 afterEach(() => {
     cleanup();
+    window.localStorage?.clear();
     vi.unstubAllGlobals();
-    localStorage.clear();
 });
 
 it('shows only offered actions and requires explicit consent to replace a foreign script', async () => {

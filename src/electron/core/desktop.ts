@@ -49,7 +49,7 @@ export type Destination = {
     start?: number;
 };
 
-export type InboxSnapshot = { validity: string; lastUid: number; subject?: string };
+export type InboxSnapshot = { validity: string; lastUid: number; unreadUids: number[]; subject?: string };
 export type MailCheckpoint = Pick<InboxSnapshot, 'validity' | 'lastUid'>;
 
 export function isReminderDue(trigger: number, start: number, now: number): boolean {
@@ -59,9 +59,12 @@ export function isReminderDue(trigger: number, start: number, now: number): bool
 
 export function advanceInbox(previous: MailCheckpoint | undefined, current: InboxSnapshot) {
     const sameMailbox = previous?.validity === current.validity;
-    const advanced = sameMailbox && current.lastUid > previous.lastUid;
+    const newUid = sameMailbox
+        ? current.unreadUids.filter(uid => uid > previous.lastUid && uid <= current.lastUid).reduce((max, uid) => Math.max(max, uid), 0)
+        : 0;
     return {
-        newMail: advanced,
+        newMail: newUid > 0,
+        newUid,
         checkpoint: {
             validity: current.validity,
             lastUid: sameMailbox ? Math.max(previous.lastUid, current.lastUid) : current.lastUid,

@@ -1,6 +1,7 @@
 import { app, BrowserWindow, Menu, nativeImage, Notification, powerMonitor, Tray } from 'electron';
 import path from 'node:path';
-import { advanceInbox, applyPreferences, isReminderDue, type Destination, type DesktopBridge, type InboxSnapshot } from './core/desktop.js';
+import { advanceInbox, applyPreferences, isReminderDue, type Destination, type DesktopBridge, type InboxSnapshot, type MailCheckpoint } from './core/desktop.js';
+import type { TransportCredentials } from './core/auth-store.js';
 import { accountKey, deliveryKey, DesktopStore } from './core/desktop-store.js';
 import { getCredentials, getAccountsWithCredentials, removeApiKey } from './storage.js';
 import { trustedHandle } from './utils.js';
@@ -8,8 +9,8 @@ import Logger from './helpers/Logger.js';
 
 type Reminder = { key: string; eventId: string; start: number; trigger: number; title: string };
 type Sources = {
-    inbox(credentials: UserCredentials): Promise<InboxSnapshot>;
-    reminders(credentials: UserCredentials, now: number, leadMinutes: number): Promise<Reminder[]>;
+    inbox(credentials: TransportCredentials, previous?: MailCheckpoint): Promise<InboxSnapshot>;
+    reminders(credentials: TransportCredentials, now: number, leadMinutes: number): Promise<Reminder[]>;
 };
 
 export function attachDesktop(window: BrowserWindow, sources: Sources) {
@@ -115,7 +116,7 @@ export function attachDesktop(window: BrowserWindow, sources: Sources) {
                 await Promise.all([
                     task('Mail', async () => {
                         if (!prefs.newMail && !prefs.syncErrors) return;
-                        const snapshot = await sources.inbox(account);
+                        const snapshot = await sources.inbox(account, state.inbox);
                         if (!current()) return;
                         const delta = advanceInbox(state.inbox, snapshot);
                         if (!state.inbox || delta.checkpoint.validity !== state.inbox.validity ||
@@ -123,7 +124,7 @@ export function attachDesktop(window: BrowserWindow, sources: Sources) {
                             await store.update(key, s => { s.inbox = delta.checkpoint; });
                         }
                         if (current() && delta.newMail && prefs.newMail) {
-                            const destination: Destination = { ...identity, kind: 'mail', uid: snapshot.lastUid };
+                            const destination: Destination = { ...identity, kind: 'mail', uid: delta.newUid };
                             await record(key, Date.now(), destination);
                             if (current()) notify('New mail', prefs.preview && snapshot.subject ? snapshot.subject : 'Open your inbox to read your new mail.', destination);
                         }
