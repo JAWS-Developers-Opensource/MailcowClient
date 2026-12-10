@@ -1,0 +1,14 @@
+# The repository collaborators API listed all three as admins on 2026-12-10.
+# Recheck access after maintainer changes; independent reviews still matter.
+/src/electron/                 @StefanoCeschi @ilBiondojs @the-luccone
+/src/shared/                   @StefanoCeschi @ilBiondojs @the-luccone
+/src/ui/                       @StefanoCeschi @ilBiondojs @the-luccone
+/types.d.ts                    @StefanoCeschi @ilBiondojs @the-luccone
+/.github/workflows/            @StefanoCeschi @ilBiondojs @the-luccone
+/.github/dependabot.yml        @StefanoCeschi @ilBiondojs @the-luccone
+/.github/CODEOWNERS            @StefanoCeschi @ilBiondojs @the-luccone
+/.coderabbit.yaml              @StefanoCeschi @ilBiondojs @the-luccone
+/electron-builder.json         @StefanoCeschi @ilBiondojs @the-luccone
+/package.json                  @StefanoCeschi @ilBiondojs @the-luccone
+/package-lock.json             @StefanoCeschi @ilBiondojs @the-luccone
+/tests/workflow*.test.ts       @StefanoCeschi @ilBiondojs @the-luccone

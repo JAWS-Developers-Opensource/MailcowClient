@@ -1,6 +1,6 @@
-// PopupContext.tsx
-import React, { createContext, useContext, useState } from "react";
-import { DAVCalendar } from "tsdav";
+import React, { createContext, useCallback, useContext, useState } from "react";
+import type { DavCollection } from "../../../../electron/core/davTypes";
+type DAVCalendar = DavCollection;
 
 export type AccountCalendarEntry = {
     accountEmail: string;
@@ -19,7 +19,7 @@ type PopupContextType = {
     },
     calendars: {
         setCalendars: (calendars: DAVCalendar[]) => void;
-        setAllAccountCalendars: (results: AccountCalendarsResult[]) => void;
+        setAllAccountCalendars: (results: { accountEmail: string; accountHost: string; accountLabel?: string; calendars: DavCollection[] }[]) => void;
         setCalendarVisibility: (calendar: DAVCalendar) => void,
         getCalendars: () => { calendar: DAVCalendar, visibility: boolean }[];
         getCalendarVisiblity: (calendar: DAVCalendar) => boolean;
@@ -27,7 +27,9 @@ type PopupContextType = {
     },
     updateTriggers: {
         calendars: boolean
-    }
+    };
+    reload: number;
+    refresh: () => void;
 }
 
 const PopupContext = createContext<PopupContextType | undefined>(undefined);
@@ -42,6 +44,7 @@ export const CalProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     const [calUpdateTrigger, setCaUpdatetrigger] = useState(false);
+    const [reload, setReload] = useState(0);
     const [allEntries, setAllEntries] = useState<AccountCalendarEntry[]>([]);
 
     const saveCalendars = (cals: DAVCalendar[]) => {
@@ -61,13 +64,13 @@ export const CalProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setCaUpdatetrigger(v => !v);
     };
 
-    const saveAllAccountCalendars = (results: AccountCalendarsResult[]) => {
+    const saveAllAccountCalendars = useCallback((results: {accountEmail: string; accountHost: string; accountLabel?: string; calendars: DavCollection[]}[]) => {
         setAllEntries(prev => {
             const updated: AccountCalendarEntry[] = [];
             for (const result of results) {
                 for (const calendar of result.calendars) {
                     const existing = prev.find(
-                        e => e.calendar.url === calendar.url && e.accountEmail === result.accountEmail
+                        e => e.calendar.url === calendar.url && e.accountHost === result.accountHost && e.accountEmail === result.accountEmail
                     );
                     updated.push({
                         accountEmail: result.accountEmail,
@@ -81,7 +84,7 @@ export const CalProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             return updated;
         });
         setCaUpdatetrigger(v => !v);
-    };
+    }, []);
 
     const calendarsProps = {
         setCalendars: saveCalendars,
@@ -119,7 +122,7 @@ export const CalProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
 
     return (
-        <PopupContext.Provider value={{ popUps: popUpProps, calendars: calendarsProps, updateTriggers}}>
+        <PopupContext.Provider value={{ popUps: popUpProps, calendars: calendarsProps, updateTriggers, reload, refresh: () => setReload(n => n + 1) }}>
             {children}
         </PopupContext.Provider>
     );

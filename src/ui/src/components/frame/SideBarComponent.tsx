@@ -1,131 +1,59 @@
-import React, { useState, useEffect } from 'react';
-import { useTheme } from '../../contexts/ThemeContext';
+import { useEffect, useRef, useState } from 'react';
+import { NavLink, useNavigate } from 'react-router-dom';
+import { FiMail, FiCalendar, FiUsers, FiSettings, FiPlus, FiLogOut, FiCheck } from 'react-icons/fi';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { useNotification } from '../../contexts/NotificationContext';
-import UILogger from '../../helpers/UILogger';
+import logo from '../../../images/desktopIcon.png';
 import './SideBarComponent.css';
 
-type PublicAccount = { email: string; host: string; label?: string };
+const destinations = [['mail', FiMail], ['calendar', FiCalendar], ['contacts', FiUsers], ['settings', FiSettings]] as const;
 
-const Sidebar: React.FC = () => {
-    const { theme, toggleTheme } = useTheme();
-    const { t, language, setLanguage } = useLanguage();
-    const { logout, user } = useAuth();
-    const { addNotification } = useNotification();
-    const nav = useNavigate();
-    const location = useLocation();
-
-    const [showAccountMenu, setShowAccountMenu] = useState(false);
-    const [accounts, setAccounts] = useState<PublicAccount[]>([]);
-
-    const isActive = (path: string) => location.pathname.startsWith(path);
-
+export default function Sidebar() {
+    const { t } = useLanguage();
+    const { account, switchAccount, logout } = useAuth();
+    const navigate = useNavigate();
+    const [open, setOpen] = useState(false);
+    const [accounts, setAccounts] = useState<{id:string;email:string;host:string}[]>([]);
+    const [failed, setFailed] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const panel = useRef<HTMLDivElement>(null);
+    const toggle = useRef<HTMLButtonElement>(null);
     useEffect(() => {
-        window.electron.getAccounts?.()
-            .then(setAccounts)
-            .catch((e) => UILogger.error('Sidebar', 'Failed to load accounts', e));
-    }, []);
-
-    const handleSwitch = async (acc: PublicAccount) => {
-        await window.electron.switchAccount?.(acc);
-        window.location.reload();
-    };
-
-    const navItems = [
-        { path: '/mail',     icon: '📧', label: t('nav.mail') },
-        { path: '/calendar', icon: '📅', label: t('nav.calendar') },
-        { path: '/contacts', icon: '👥', label: t('nav.contacts') },
-        { path: '/settings', icon: '⚙️', label: t('nav.settings') },
-    ];
-
-    return (
-        <nav className="sidebar">
-            {/* App logo / brand */}
-            <div className="sidebar-brand">
-                <span className="sidebar-brand-icon">🐄</span>
-            </div>
-
-            {/* Main navigation */}
-            <div className="sidebar-nav">
-                {navItems.map((item) => (
-                    <button
-                        key={item.path}
-                        onClick={() => nav(item.path)}
-                        className={`sidebar-nav-item${isActive(item.path) ? ' sidebar-nav-item--active' : ''}`}
-                        title={item.label}
-                    >
-                        <span className="sidebar-nav-icon">{item.icon}</span>
-                        <span className="sidebar-nav-label">{item.label}</span>
-                    </button>
-                ))}
-            </div>
-
-            {/* Footer actions */}
-            <div className="sidebar-footer">
-                {/* Theme toggle */}
-                <button
-                    className="sidebar-footer-btn"
-                    onClick={toggleTheme}
-                    title={theme === 'dark' ? t('nav.lightMode') : t('nav.darkMode')}
-                >
-                    {theme === 'dark' ? '🌞' : '🌙'}
-                </button>
-
-                {/* Language selector */}
-                <div className="sidebar-lang-wrapper" title={t('settings.language')}>
-                    <select
-                        className="sidebar-lang-select"
-                        value={language}
-                        onChange={(e) => setLanguage(e.target.value as any)}
-                    >
-                        <option value="en">🇬🇧 EN</option>
-                        <option value="it">🇮🇹 IT</option>
-                        <option value="de">🇩🇪 DE</option>
-                    </select>
-                </div>
-
-                {/* Account switcher */}
-                <div className="sidebar-account-wrapper">
-                    <button
-                        className="sidebar-footer-btn sidebar-account-btn"
-                        onClick={() => setShowAccountMenu(!showAccountMenu)}
-                        title={t('nav.accounts')}
-                    >
-                        <span className="sidebar-avatar">
-                            {user?.email ? user.email[0].toUpperCase() : '?'}
-                        </span>
-                    </button>
-                    {showAccountMenu && (
-                        <div className="sidebar-account-menu">
-                            <div className="sidebar-account-current">
-                                <div className="sidebar-account-email">{user?.email}</div>
-                                <div className="sidebar-account-host">{user?.email?.split('@')[1]}</div>
-                            </div>
-                            {accounts.filter((a) => a.email !== user?.email).map((acc) => (
-                                <button
-                                    key={acc.email + acc.host}
-                                    className="sidebar-account-item"
-                                    onClick={() => handleSwitch(acc)}
-                                >
-                                    <span className="sidebar-account-item-avatar">{acc.email[0].toUpperCase()}</span>
-                                    <span className="sidebar-account-item-email">{acc.email}</span>
-                                </button>
-                            ))}
-                            <button className="sidebar-account-add" onClick={() => nav('/auth')}>
-                                + {t('nav.addAccount')}
-                            </button>
-                            <div className="sidebar-account-divider" />
-                            <button className="sidebar-account-logout" onClick={logout}>
-                                🚪 {t('nav.logout')}
-                            </button>
-                        </div>
-                    )}
-                </div>
-            </div>
-        </nav>
-    );
-};
-
-export default Sidebar;
+        if (!open) return;
+        let current = true;
+        setAccounts([]);
+        setFailed(false);
+        window.electron.auth.accounts().then(list => { if (current) setAccounts(list); }).catch(() => { if (current) setFailed(true); });
+        const dismiss = (e: PointerEvent) => { if (!panel.current?.contains(e.target as Node)) setOpen(false); };
+        const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); toggle.current?.focus(); } };
+        document.addEventListener('pointerdown', dismiss);
+        document.addEventListener('keydown', escape);
+        return () => { current = false; document.removeEventListener('pointerdown', dismiss); document.removeEventListener('keydown', escape); };
+    }, [open]);
+    async function run(action: () => Promise<void>) {
+        setBusy(true); setFailed(false);
+        try { await action(); setOpen(false); toggle.current?.focus(); } catch { setFailed(true); }
+        finally { setBusy(false); }
+    }
+    return <nav className="app-rail" aria-label={t('app.navigation')}>
+        <div className="rail-brand" title="Mailcow"><img src={logo} alt="Mailcow" /></div>
+        <div className="rail-links">{destinations.map(([section, Icon]) =>
+            <NavLink key={section} to={`/${section}`} title={t(`nav.${section}`)} className={({ isActive }) => `rail-link${isActive ? ' active' : ''}`}>
+                <Icon aria-hidden="true" /><span>{t(`nav.${section}`)}</span>
+            </NavLink>)}</div>
+        <div className="rail-account" ref={panel}>
+            <button type="button" ref={toggle} className="mc-icon mc-quiet rail-switch" aria-label={t('nav.accounts')} title={t('nav.accounts')} aria-expanded={open} onClick={() => setOpen(!open)}>
+                <span className="mc-avatar">{account?.email.charAt(0).toUpperCase() || '•'}</span>
+            </button>
+            {open && <section className="account-flyout" aria-label={t('nav.accounts')}>
+                <h2>{t('nav.accounts')}</h2>
+                {(accounts.length ? accounts : account ? [account] : []).map(a => <button key={a.id} className="account-row" disabled={busy || account?.id === a.id} onClick={() => run(() => switchAccount(a.id))}>
+                    <span className="mc-avatar">{a.email.charAt(0).toUpperCase()}</span><span>{a.email}<small>{a.host}</small></span>{account?.id === a.id && <FiCheck />}
+                </button>)}
+                {failed && <p role="alert" className="mc-error">{t('app.accountError')}</p>}
+                <button className="mc-btn mc-quiet" onClick={() => { setOpen(false); navigate('/auth?add=1'); }}><FiPlus />{t('nav.addAccount')}</button>
+                <button className="mc-btn mc-quiet" disabled={busy} onClick={() => run(logout)}><FiLogOut />{t('nav.logout')}</button>
+            </section>}
+        </div>
+    </nav>;
+}

@@ -1,10 +1,6 @@
-import React from 'react';
 import './DevInfoPage.css';
-import { useTheme } from '../../contexts/ThemeContext';
 
 const DevInfoPage = () => {
-    const { theme } = useTheme();    
-
     return (
         <div className="dev-info-container">
             <header className="dev-info-header">

@@ -7,6 +7,10 @@
     background: var(--background-color, #f0f4ff);
     overflow: hidden;
 }
+.dav-status { margin: 8px 18px; color: var(--text-muted); }
+.dav-search { width: min(185px, 30vw); }
+.dav-actions, .event-detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.mc-dialog .event-detail-card, .mc-dialog .popup-container { max-width: 90vw; width: min(480px, 90vw); box-shadow: none; }
 
 .cal-loading {
     display: flex;

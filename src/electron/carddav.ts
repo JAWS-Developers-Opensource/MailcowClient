@@ -1,35 +1,32 @@
-import { DAVClient, DAVAddressBook, DAVVCard } from 'tsdav';
-import { getCredentials } from './storage.js';
-
-let cardClient: DAVClient;
+import type { DAVAddressBook, DAVVCard } from 'tsdav';
+import { DavSession, activeRef, resourceRef, savedDavAccounts } from './davTransport.js';
+import type { DavCollection, DavResource, DavTarget } from './core/davTypes.js';
+import { contactDuplicate, parseVCard, saveVCard, withContactUid } from './core/vcard.js';
 
 // ─── Connection ───────────────────────────────────────────────────────────────
 
 export const createCardDavConn = async () => {
-    const credentials = await getCredentials();
-    cardClient = new DAVClient({
-        serverUrl: `https://${credentials.host}/`,
-        credentials: {
-            username: credentials.email,
-            password: credentials.password,
-        },
-        authMethod: 'Basic',
-        defaultAccountType: 'carddav',
-    });
+    await DavSession.open(await activeRef(), 'carddav');
 };
 
 // ─── Address books ────────────────────────────────────────────────────────────
 
 export const fetchAddressBooks = async (): Promise<DAVAddressBook[]> => {
-    await cardClient.login();
-    return await cardClient.fetchAddressBooks();
+    return (await DavSession.open(await activeRef(), 'carddav')).collections;
+};
+
+export const davAddressBooks = async (): Promise<DavCollection[]> => {
+    const accounts = (await savedDavAccounts()).filter(a => a.verified?.carddav);
+    const sessions = await Promise.allSettled(accounts.map(a => DavSession.open(a, 'carddav', a)));
+    if (sessions.length && sessions.every(s => s.status === 'rejected')) throw new Error('Could not load address books.');
+    return sessions.flatMap(s => s.status === 'fulfilled' ? s.value.collections : []);
 };
 
 // ─── Contacts ─────────────────────────────────────────────────────────────────
 
 export const fetchContacts = async (params: { addressBook: DAVAddressBook }): Promise<DAVVCard[]> => {
-    await cardClient.login();
-    return await cardClient.fetchVCards({ addressBook: params.addressBook });
+    const s = await DavSession.open(resourceRef(params.addressBook as DavCollection), 'carddav');
+    return s.objects(s.collection(params.addressBook.url));
 };
 
 export const createContact = async (params: {
@@ -47,29 +44,8 @@ export const createContact = async (params: {
     country?: string;
     website?: string;
 }): Promise<void> => {
-    await cardClient.login();
-    const uid = generateUUID();
-    const vcard = buildVCard({
-        uid,
-        firstName: params.firstName,
-        lastName: params.lastName,
-        email: params.email,
-        phone: params.phone ?? '',
-        company: params.company ?? '',
-        notes: params.notes ?? '',
-        title: params.title ?? '',
-        birthday: params.birthday ?? '',
-        address: params.address ?? '',
-        city: params.city ?? '',
-        country: params.country ?? '',
-        website: params.website ?? '',
-    });
-
-    await cardClient.createVCard({
-        addressBook: params.addressBook,
-        filename: `${uid}.vcf`,
-        vCardString: vcard,
-    });
+    const s = await DavSession.open(resourceRef(params.addressBook as DavCollection), 'carddav');
+    await s.write(s.collection(params.addressBook.url), saveVCard(params, crypto.randomUUID()));
 };
 
 export const updateContact = async (params: {
@@ -87,34 +63,30 @@ export const updateContact = async (params: {
     country?: string;
     website?: string;
 }): Promise<void> => {
-    await cardClient.login();
-
-    const uid = extractUID(params.vCard.data ?? '') || generateUUID();
-    const vcard = buildVCard({
-        uid,
-        firstName: params.firstName,
-        lastName: params.lastName,
-        email: params.email,
-        phone: params.phone ?? '',
-        company: params.company ?? '',
-        notes: params.notes ?? '',
-        title: params.title ?? '',
-        birthday: params.birthday ?? '',
-        address: params.address ?? '',
-        city: params.city ?? '',
-        country: params.country ?? '',
-        website: params.website ?? '',
-    });
-
-    await cardClient.updateVCard({
-        vCard: { ...params.vCard, data: vcard },
-    });
+    const resource = params.vCard as DavResource;
+    const s = await DavSession.open(resourceRef(resource), 'carddav'), book = s.collection(resource.collectionUrl);
+    const data = await s.original(book, resource);
+    await s.write(book, saveVCard(params, parseVCard(data).uid, data), resource);
 };
 
 export const deleteContact = async (params: { vCard: DAVVCard }): Promise<void> => {
-    await cardClient.login();
-    await cardClient.deleteVCard({ vCard: params.vCard });
+    const resource = params.vCard as DavResource;
+    const s = await DavSession.open(resourceRef(resource), 'carddav');
+    await s.write(s.collection(resource.collectionUrl), null, resource);
 };
+
+export async function davImportCard(params: DavTarget & { data: string; replace?: DavResource }) {
+    const parsed = parseVCard(params.data);
+    if (!parsed.displayName && !parsed.email) throw new Error('The imported contact has no name or email.');
+    const s = await DavSession.open(params.account, 'carddav'), book = s.collection(params.collectionUrl);
+    if (params.replace) {
+        const old = parseVCard(await s.original(book, params.replace));
+        if (contactDuplicate(parsed, [old]) < 0) throw new Error('The selected contact does not match the import.');
+        return s.write(book, withContactUid(params.data, old.uid || parsed.uid || crypto.randomUUID()), params.replace);
+    }
+    if (contactDuplicate(parsed, (await s.objects(book)).map(r => parseVCard(r.data))) >= 0) throw new Error('Duplicate contact. Refresh the import preview.');
+    return s.write(book, parsed.uid ? params.data : withContactUid(params.data, crypto.randomUUID()));
+}
 
 // ─── vCard helpers ────────────────────────────────────────────────────────────
 

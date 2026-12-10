@@ -1,21 +1,4 @@
-body {
-    font-family: 'Inter', 'Roboto', system-ui, -apple-system, sans-serif;
-    font-size: 14px;
-    -webkit-font-smoothing: antialiased;
-}
-
-.frame {
-    display: flex;
-    height: 100vh;
-    min-width: 0;
-    overflow: hidden;
-}
-
-.frame-content {
-    margin-left: 72px;
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    background: var(--background-color, #f4f6f9);
-    transition: background 0.25s;
-}
+.frame { display:flex; height:100%; overflow:hidden; min-width:0; }
+.frame-content { flex:1; min-height:0; min-width:0; overflow:hidden; }
+.frame .skip-content { position:fixed; z-index:200; left:8px; top:-80px; background:var(--card-bg); padding:8px 14px; border-radius:8px; color:var(--primary-color); }
+.frame .skip-content:focus { top:8px; }

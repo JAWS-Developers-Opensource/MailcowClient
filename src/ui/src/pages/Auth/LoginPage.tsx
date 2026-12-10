@@ -1,197 +1,74 @@
-// LoginPage.tsx
-import React, { useEffect, useState } from 'react';
-import { useLoading } from '../../contexts/LoadingContext';
+import { useEffect, useRef, useState } from 'react';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import './LoginPage.css';
 import { useAuth } from '../../contexts/AuthContext';
-import { useNotification } from '../../contexts/NotificationContext';
 import { useLanguage } from '../../contexts/LanguageContext';
+import logo from '../../../images/desktopIcon.png';
+import { errorCopy, onboarding } from './copy';
+import type { AccountPublic, Discovery, Protocol } from '../../../../electron/core/auth-contract';
 
-/** Step within the IMAP flow when auth fails and MFA may be needed. */
-type ImapStep = 'credentials' | 'mfa';
-
-const LoginPage: React.FC = () => {
-    const { login } = useAuth();
-    const { addNotification } = useNotification();
-    const { loading, setLoadingStatus } = useLoading();
-    const { t } = useLanguage();
-
-    // ── IMAP state ────────────────────────────────────────────────────────────
-    const [imapStep, setImapStep] = useState<ImapStep>('credentials');
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
-    const [host, setHost] = useState({ default: '', given: '' });
-    const [totpCode, setTotpCode] = useState('');
-
-    // ── Derived host ──────────────────────────────────────────────────────────
-    const resolvedHost = host.given !== '' ? host.given : host.default;
-
-    useEffect(() => {
-        if (host.given === '') {
-            const domain = email.split('@')[1];
-            setHost({ given: '', default: domain ? `mail.${domain}` : '' });
-        }
-    }, [email]);
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // IMAP login handlers
-    // ─────────────────────────────────────────────────────────────────────────
-
-    const handleImapLogin = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setLoadingStatus(true);
-
-        const response = await window.electron.imapCheckCredentials(email, password, resolvedHost);
-        switch (response.status) {
-            case 'success':
-                addNotification('', 'Welcome back', 'success');
-                window.electron.saveUserCredentials({ email, password, host: resolvedHost });
-                window.electron.saveAccount?.({ email, password, host: resolvedHost });
-                login(email);
-                break;
-            case 'credentials':
-                setImapStep('mfa');
-                addNotification('Auth', 'Authentication failed. If 2FA is enabled, enter your TOTP code below.', 'error');
-                break;
-            case 'host-not-found':
-                addNotification('Auth', 'Host not found. Check the server address.', 'error');
-                break;
-            default:
-                addNotification('', response.info + '', 'error');
-                break;
-        }
-        setLoadingStatus(false);
+const protocols: Protocol[] = ['imap', 'smtp', 'caldav', 'carddav', 'sieve'];
+export default function LoginPage() {
+    const { account, login, loading, restoreError } = useAuth();
+    const [query] = useSearchParams();
+    const { language } = useLanguage();
+    const c = onboarding[language];
+    const [email, setEmail] = useState(''), [host, setHost] = useState(''), [password, setPassword] = useState('');
+    const [config, setConfig] = useState<Discovery>(), [done, setDone] = useState<AccountPublic>();
+    const [guided, setGuided] = useState(false), [trusted, setTrusted] = useState(false), [busy, setBusy] = useState(false);
+    const [error, setError] = useState<unknown>(null);
+    const step = useRef<HTMLHeadingElement>(null), sequence = useRef(0);
+    useEffect(() => { if (config || done) step.current?.focus(); }, [config, done]);
+    useEffect(() => () => { ++sequence.current; }, []);
+    const run = async <T,>(request: () => Promise<T>, accept: (v: T) => void) => {
+        const seq = ++sequence.current;
+        setBusy(true); setError(null);
+        try { const result = await request(); if (seq === sequence.current) accept(result); }
+        catch (e) { if (seq === sequence.current) setError(e); }
+        finally { if (seq === sequence.current) setBusy(false); }
     };
-
-    const handleImapMfaLogin = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setLoadingStatus(true);
-
-        const combinedPassword = password + totpCode;
-        const response = await window.electron.imapCheckCredentials(email, combinedPassword, resolvedHost);
-        switch (response.status) {
-            case 'success':
-                addNotification('', 'Welcome back', 'success');
-                window.electron.saveUserCredentials({ email, password: combinedPassword, host: resolvedHost });
-                window.electron.saveAccount?.({ email, password: combinedPassword, host: resolvedHost });
-                login(email);
-                break;
-            case 'credentials':
-                addNotification('Auth', 'Authentication still failed. Try an app-specific password.', 'error');
-                setImapStep('credentials');
-                break;
-            case 'host-not-found':
-                addNotification('', 'Host not found.', 'error');
-                setImapStep('credentials');
-                break;
-            default:
-                addNotification('', response.info + '', 'error');
-                break;
-        }
-        setLoadingStatus(false);
-    };
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Render
-    // ─────────────────────────────────────────────────────────────────────────
-
-    return (
-        <div className="login-page-wrapper">
-            <div className="login-card">
-                <div className="login-logo">
-                    <img src="https://avatars.githubusercontent.com/u/23747925?s=280&v=4" alt="Mailcow logo" />
-                </div>
-                <h2 className="login-title">{t('login.title')} 🐄</h2>
-
-                {loading ? (
-                    <div className="loading-spinner" />
-                ) : (
-                    <>
-                        {/* ── Credentials step ──────────────────────────────── */}
-                        {imapStep === 'credentials' && (
-                            <form onSubmit={handleImapLogin} className="login-form-fields">
-                                <div className="input-group">
-                                    <label htmlFor="email">{t('login.email')}</label>
-                                    <input
-                                        id="email"
-                                        type="email"
-                                        placeholder="you@example.com"
-                                        value={email}
-                                        onChange={(e) => setEmail(e.target.value)}
-                                        required
-                                        autoFocus
-                                    />
-                                </div>
-                                <div className="input-group">
-                                    <label htmlFor="password">{t('login.password')}</label>
-                                    <input
-                                        id="password"
-                                        type="password"
-                                        placeholder="••••••••"
-                                        value={password}
-                                        onChange={(e) => setPassword(e.target.value)}
-                                        required
-                                    />
-                                </div>
-                                <div className="input-group">
-                                    <label htmlFor="host">
-                                        {t('login.host')}
-                                        {host.default && !host.given && (
-                                            <span className="host-hint"> ({t('login.hostHint')}{host.default})</span>
-                                        )}
-                                    </label>
-                                    <input
-                                        id="host"
-                                        type="text"
-                                        placeholder={host.default || 'mail.example.com'}
-                                        value={host.given}
-                                        onChange={(e) => setHost({ given: e.target.value, default: '' })}
-                                    />
-                                </div>
-                                <button type="submit" className="login-btn" disabled={loading}>
-                                    {t('login.signIn')}
-                                </button>
-                            </form>
-                        )}
-
-                        {/* ── MFA step ──────────────────────────────────────── */}
-                        {imapStep === 'mfa' && (
-                            <form onSubmit={handleImapMfaLogin} className="login-form-fields">
-                                <p className="mfa-hint">{t('login.mfaHint')}</p>
-                                <div className="input-group">
-                                    <label htmlFor="totp">{t('login.mfaCode')}</label>
-                                    <input
-                                        id="totp"
-                                        type="text"
-                                        inputMode="numeric"
-                                        pattern="[0-9]{6}"
-                                        maxLength={6}
-                                        placeholder="123456"
-                                        value={totpCode}
-                                        onChange={(e) => setTotpCode(e.target.value)}
-                                        required
-                                        autoFocus
-                                    />
-                                </div>
-                                <button type="submit" className="login-btn" disabled={loading}>
-                                    {t('login.verify')}
-                                </button>
-                                <button
-                                    type="button"
-                                    className="login-btn login-btn-secondary"
-                                    onClick={() => setImapStep('credentials')}
-                                >
-                                    {t('login.back')}
-                                </button>
-                            </form>
-                        )}
-                    </>
-                )}
-
-                {/* OAuth2 login is temporarily disabled */}
-                {/* <OAuthLogin /> */}
-            </div>
-        </div>
-    );
-};
-
-export default LoginPage;
+    if (account && !query.has('add')) return <Navigate to="/mail" replace />;
+    const bridge = window.electron.auth;
+    const input = { ticket: config?.ticket ?? '', trustHosts: trusted ? config?.trustHosts ?? [] : [] };
+    const canConnect = !busy && (trusted || !config?.trustHosts.length);
+    return <main className="mc-onboard">
+        <section className="mc-onboard-card" aria-labelledby="connect-title">
+            <header><img src={logo} alt="" width="44" height="44" /><span>MailcowClient</span></header>
+            <h1 id="connect-title" ref={step} tabIndex={-1}>{done ? c.done : config ? c.services : c.title}</h1>
+            {!config ? <form onSubmit={e => { e.preventDefault(); void run(() => bridge.discover({ email, host }), setConfig); }}>
+                <p>{c.intro}</p>
+                <label htmlFor="mc-email">{c.email}</label>
+                <input id="mc-email" type="email" autoComplete="username" required maxLength={254} placeholder="you@example.com" value={email} onChange={e => setEmail(e.target.value)} />
+                <label htmlFor="mc-host">{c.host}</label>
+                <input id="mc-host" required maxLength={300} autoCapitalize="none" spellCheck={false} placeholder="mail.example.com" value={host} onChange={e => setHost(e.target.value)} />
+                <button className="mc-primary" disabled={busy || loading}>{c.discover}</button>
+            </form> : <>
+                <p className="mc-identity">{config.email} · {config.host}</p>
+                <dl>{protocols.map(p => <div key={p}><dt>{c[p]}</dt><dd>
+                    {done ? done.verified[p] ? c.verified : c.unverified : c[config.services[p]]}
+                    {!done && (p === 'imap' || p === 'smtp') && <small>{config[p].host}:{config[p].port} · {config[p].secure ? c.tls : c.starttls}</small>}
+                </dd></div>)}</dl>
+                {done ? <button className="mc-primary" onClick={() => login(done)}>{c.continue}</button> : <>
+                    {config.trustHosts.length > 0 && <label className="mc-trust"><input type="checkbox" checked={trusted} onChange={e => setTrusted(e.target.checked)} />{c.trust} {config.trustHosts.join(', ')}</label>}
+                    <p>{config.native ? `${c.nativeHelp} ${config.issuer ?? ''}` : c.noNative}</p>
+                    {config.native && <button type="button" disabled={!canConnect} onClick={() => void run(() => bridge.native(input), setDone)}>{c.native}</button>}
+                    <button type="button" disabled={busy} onClick={() => void run(() => bridge.openWeb({ ticket: config.ticket }), () => setGuided(true))}>{c.guided}</button>
+                    {guided && <aside role="status"><strong>{c.opened}</strong><p>{c.help}</p></aside>}
+                    <form onSubmit={e => {
+                        e.preventDefault(); const credential = password;
+                        setPassword(''); void run(() => bridge.password({ ...input, password: credential }), setDone);
+                    }}>
+                        <label htmlFor="mc-password">{c.password}</label>
+                        <input id="mc-password" type="password" autoComplete="current-password" aria-describedby="mc-password-help" required maxLength={4096} value={password} onChange={e => setPassword(e.target.value)} />
+                        <small id="mc-password-help">{c.passwordHelp}</small>
+                        <button className="mc-primary" disabled={!canConnect}>{c.signIn}</button>
+                    </form>
+                    <button className="mc-text" type="button" disabled={busy} onClick={() => { setConfig(undefined); setGuided(false); setTrusted(false); setPassword(''); setError(null); }}>{c.back}</button>
+                </>}
+            </>}
+            {(busy || loading) && <p role="status">{c.working} {busy && <button type="button" onClick={() => { void bridge.cancel().catch(setError); }}>{c.cancel}</button>}</p>}
+            {(error || (!config && restoreError)) ? <p className="mc-error" role="alert">{errorCopy(error ?? restoreError, c)}</p> : null}
+            <footer>{c.vaultNote}</footer>
+        </section>
+    </main>;
+}

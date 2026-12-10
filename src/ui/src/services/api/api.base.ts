@@ -16,9 +16,8 @@ export const APIQuery = async (
     path: string,
     method: 'POST' | 'GET',
     headers_values?: { name: string, value: string }[],
-    postData?: "{}" | any
+    postData?: unknown
 ): Promise<APIResponse> => {
-    try {
         const response = await fetch(`https://${host}${path}`, {
             method: method,
             headers: {
@@ -32,8 +31,6 @@ export const APIQuery = async (
             body: method === 'POST' ? JSON.stringify(postData) : undefined
         });
 
+        if (!response.ok) throw new Error(`Mailcow request failed: HTTP ${response.status}`);
         return response.json();
-    } catch (err) {
-        return { error_code: "0", request_id: "", speed: "0" }
-    }
 }

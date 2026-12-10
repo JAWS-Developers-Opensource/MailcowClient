@@ -18,11 +18,11 @@ interface VarsProviderProps {
 }
 
 export const VarsPorvider = ({ children }: VarsProviderProps) => {
-    const [cal, setCal] = useState<Record<string, any>>({});
-    const [car, setCar] = useState<Record<string, any>>({});
-    const [mail, setMail] = useState<Record<string, any>>({});
+    const [cal, setCal] = useState<Record<string, unknown>>({});
+    const [car, setCar] = useState<Record<string, unknown>>({});
+    const [mail, setMail] = useState<Record<string, unknown>>({});
 
-    const setVar = (group: "cal" | "car" | "mail", key: string, value: any) => {
+    const setVar = (group: "cal" | "car" | "mail", key: string, value: unknown) => {
         switch (group) {
             case "cal":
                 setCal((prev) => ({ ...prev, [key]: value }));
