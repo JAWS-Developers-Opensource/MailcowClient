@@ -12,7 +12,8 @@ export function exportText(name: string, text: string, type: string) {
     const url = URL.createObjectURL(new Blob([text], { type }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = name.replace(/[\\/:*?"<>|\x00-\x1f]/g, '_');
+    link.download = Array.from(name, character => character.charCodeAt(0) < 32 ? '_' : character)
+        .join('').replace(/[\\/:*?"<>|]/g, '_');
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
