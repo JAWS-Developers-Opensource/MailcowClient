@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import nodemailer from 'nodemailer';
 import {
-    assertCompose, assertMailString, composeFields, mailAccountKey, mailError,
+    assertCompose, assertMailId, composeFields, mailAccountKey, mailError,
     type MailCredentials, type MailSendRequest, type MailSendResult,
 } from './core/mail.js';
 import { composeMail } from './mail-mime.js';
@@ -110,7 +110,7 @@ export async function sendMail(
     try {
         assertCompose(message);
         const submissionId = message.submissionId ?? randomUUID();
-        assertMailString(submissionId, 'submission ID', 128);
+        assertMailId(submissionId, 'submission ID');
         const fingerprint = createHash('sha256').update(JSON.stringify(composeFields(message))).digest('hex');
         const key = `${mailAccountKey(credentials)}:${submissionId}`;
         const running = inFlight.get(key);

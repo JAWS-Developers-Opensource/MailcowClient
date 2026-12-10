@@ -156,6 +156,11 @@ export function assertMailString(value: unknown, field: string, max = 512, empty
     }
 }
 
+export function assertMailId(value: unknown, field: string): asserts value is string {
+    assertMailString(value, field, 128);
+    if (!/^[a-z0-9_-]+$/i.test(value) || Object.hasOwn(Object.prototype, value)) throw new Error(`Invalid ${field}`);
+}
+
 export function assertHeader(value: unknown, field: string, max = 4096): asserts value is string {
     assertMailString(value, field, max, true);
     if (/[\r\n]/.test(value)) throw new Error(`Invalid ${field}`);

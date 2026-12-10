@@ -1,6 +1,6 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import {
-    assertCompose, assertMailString, composeFields, mailAccountKey, mailError,
+    assertCompose, assertMailId, composeFields, mailAccountKey, mailError,
     type ComposeMessage, type DraftSaveRequest, type MailAttachment, type MailCredentials, type MailDraft,
 } from './core/mail.js';
 import {
@@ -18,6 +18,8 @@ interface StoredDraft extends Omit<MailDraft, 'attachments' | 'attachmentIds'> {
     attachments: DraftAttachment[];
     remote?: RemoteDraft;
     messageId: string;
+    fingerprint?: string;
+    attemptedSync?: boolean;
 }
 type Drafts = Record<string, StoredDraft>;
 
@@ -70,7 +72,7 @@ export class DraftService {
     }
 
     async get(credentials: MailCredentials, id: string): Promise<MailDraft> {
-        assertMailString(id, 'draft ID', 128);
+        assertMailId(id, 'draft ID');
         return this.queue(credentials, async () => {
             const drafts = await this.store.read<Drafts>(credentials, 'drafts', {});
             const draft = drafts[id];
@@ -81,7 +83,7 @@ export class DraftService {
 
     async save(credentials: MailCredentials, input: DraftSaveRequest): Promise<MailDraft> {
         assertCompose(input, true);
-        if (input.id !== undefined) assertMailString(input.id, 'draft ID', 128);
+        if (input.id !== undefined) assertMailId(input.id, 'draft ID');
         if (input.sync !== undefined && typeof input.sync !== 'boolean') throw new Error('Invalid draft synchronization option');
         return this.queue(credentials, async () => {
             const id = input.id ?? randomUUID();
@@ -91,15 +93,23 @@ export class DraftService {
                 if (!previous && Object.keys(drafts).length >= 50) throw new Error('The local draft limit is 50 messages');
                 const content = composeFields(input);
                 delete content.attachmentIds;
+                const attachments = selected.map(attachment => {
+                    const { filename, contentType, size, contentId, inline } = attachment.metadata;
+                    const metadata = { filename, contentType, size, contentId, inline };
+                    return { metadata, base64: attachment.content.toString('base64') };
+                });
+                const fingerprint = createHash('sha256').update(JSON.stringify({ content, attachments })).digest('hex');
+                if ((previous?.attemptedSync || previous?.syncState === 'error') && previous.fingerprint !== fingerprint) {
+                    throw new Error('Retry the previous draft synchronization before changing this draft; the server outcome is uncertain.');
+                }
                 const stored: StoredDraft = {
-                    ...content, id, updatedAt: new Date().toISOString(), syncState: 'pending',
-                    attachments: selected.map(attachment => {
-                        const { filename, contentType, size, contentId, inline } = attachment.metadata;
-                        const metadata = { filename, contentType, size, contentId, inline };
-                        return { metadata, base64: attachment.content.toString('base64') };
-                    }),
+                    ...content, id, updatedAt: new Date().toISOString(),
+                    syncState: input.sync === false && previous?.attemptedSync ? previous.syncState : 'pending',
+                    syncError: input.sync === false && previous?.attemptedSync ? previous.syncError : undefined,
+                    attachments, fingerprint,
                     remote: previous?.remote,
-                    messageId: `<draft-${randomUUID()}@mailcowclient.local>`,
+                    attemptedSync: input.sync !== false || previous?.attemptedSync === true,
+                    messageId: previous?.fingerprint === fingerprint ? previous.messageId : `<draft-${randomUUID()}@mailcowclient.local>`,
                 };
                 const others = Object.values(drafts).filter(draft => draft.id !== id);
                 const encodedSize = [stored, ...others].reduce((total, draft) =>
@@ -117,6 +127,7 @@ export class DraftService {
                     const composed = await composeMail(credentials, input, saved.messageId, true);
                     saved.remote = await syncRemoteDraft(credentials, composed.sentSource, saved.messageId, saved.remote);
                     saved.syncState = 'synced';
+                    saved.attemptedSync = false;
                     delete saved.syncError;
                 } catch (error) {
                     saved.syncState = 'error';
@@ -134,11 +145,12 @@ export class DraftService {
     }
 
     async delete(credentials: MailCredentials, id: string): Promise<void> {
-        assertMailString(id, 'draft ID', 128);
+        assertMailId(id, 'draft ID');
         return this.queue(credentials, async () => {
             const drafts = await this.store.read<Drafts>(credentials, 'drafts', {});
             const draft = drafts[id];
             if (!draft) throw new Error('Draft not found');
+            if (draft.attemptedSync) throw new Error('Retry draft synchronization before deleting; the server outcome is uncertain.');
             if (draft.remote) {
                 try {
                     await deleteRemoteDraft(credentials, draft.remote);
