@@ -12,6 +12,10 @@ dist
 dist-react
 dist-electron
 dist-ssr
+dist-preview
+coverage
+playwright-report
+test-results
 *.local
 
 # Editor directories and files

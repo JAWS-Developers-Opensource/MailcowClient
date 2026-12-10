@@ -1,75 +1,86 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer } = require('electron') as typeof import('electron');
 
-contextBridge.exposeInMainWorld('electron', {
-  // Auth
-  imapCheckCredentials: (email, password, host) => ipcInvoke('imapCheckCredentials', { email, password, host }),
-  saveUserCredentials: (userCredentials) => ipcSend('saveUserCredentials', userCredentials),
-  getUserCredentials: () => ipcInvoke('getUserCredentials'),
-  removeUserCredentials: () => ipcInvoke('removeUserCredentials'),
-  autoLogin: () => ipcInvoke('autoLogin'),
-  // OAuth2
-  checkOAuth2Available: (host) => ipcInvoke('checkOAuth2Available', { host }),
-  startOAuth2Login: (host, clientId, clientSecret) => ipcInvoke('startOAuth2Login', { host, clientId, clientSecret }),
-  saveOAuth2Credentials: (credentials) => ipcInvoke('saveOAuth2Credentials', credentials),
-  getOAuth2Credentials: () => ipcInvoke('getOAuth2Credentials'),
-  removeOAuth2Credentials: () => ipcInvoke('removeOAuth2Credentials'),
-  // IMAP – email
-  imapFetchFolders: () => ipcInvoke('imapFetchFolders'),
-  imapFetchEmails: (folder, page, limit) => ipcInvoke('imapFetchEmails', { folder, page, limit }),
-  imapFetchEmailBody: (folder, uid) => ipcInvoke('imapFetchEmailBody', { folder, uid }),
-  imapDeleteEmail: (folder, uid) => ipcInvoke('imapDeleteEmail', { folder, uid }),
-  imapMoveEmail: (folder, uid, toFolder) => ipcInvoke('imapMoveEmail', { folder, uid, toFolder }),
-  imapMarkEmailSeen: (folder, uid, seen) => ipcInvoke('imapMarkEmailSeen', { folder, uid, seen }),
-  // SMTP
-  smtpSendEmail: (params) => ipcInvoke('smtpSendEmail', params),
-  // CalDAV
-  calCreateConn: () => ipcInvoke('calCreateConn'),
-  calGetCalendars: () => ipcInvoke('calGetCalendars'),
-  calQueryCalendar: (calendar, month, year) => ipcInvoke('calQueryCalendar', { calendar, month, year }),
-  calCreateEvent: (params) => ipcInvoke('calCreateEvent', params),
-  calUpdateEvent: (params) => ipcInvoke('calUpdateEvent', params),
-  calDeleteEvent: (calendarObject) => ipcInvoke('calDeleteEvent', { calendarObject }),
-  calCreateCalendar: (params) => ipcInvoke('calCreateCalendar', params),
-  calGetAllAccountCalendars: () => ipcInvoke('calGetAllAccountCalendars'),
-  calQueryCalendarForAccount: (accountEmail, accountHost, calendar, month, year) => ipcInvoke('calQueryCalendarForAccount', { accountEmail, accountHost, calendar, month, year }),
-  calCreateEventForAccount: (params) => ipcInvoke('calCreateEventForAccount', params),
-  calCreateCalendarForAccount: (params) => ipcInvoke('calCreateCalendarForAccount', params),
-  // CardDAV
-  cardCreateConn: () => ipcInvoke('cardCreateConn'),
-  cardFetchAddressBooks: () => ipcInvoke('cardFetchAddressBooks'),
-  cardFetchContacts: (addressBook) => ipcInvoke('cardFetchContacts', { addressBook }),
-  cardCreateContact: (params) => ipcInvoke('cardCreateContact', params),
-  cardUpdateContact: (params) => ipcInvoke('cardUpdateContact', params),
-  cardDeleteContact: (vCard) => ipcInvoke('cardDeleteContact', { vCard }),
-  // Settings
-  settingsSaveApiKey: (apiKey) => ipcInvoke('settingsSaveApiKey', { apiKey }),
-  settingsGetApiKey: () => ipcInvoke('settingsGetApiKey'),
-  settingsMailcowGetOverview: () => ipcInvoke('settingsMailcowGetOverview'),
-  settingsMailcowCreateAlias: (address, goto, active) => ipcInvoke('settingsMailcowCreateAlias', { address, goto, active }),
-  settingsMailcowDeleteAlias: (address) => ipcInvoke('settingsMailcowDeleteAlias', { address }),
-  settingsMailcowCreateAppPassword: (description, appPassword) => ipcInvoke('settingsMailcowCreateAppPassword', { description, appPassword }),
-  settingsMailcowDeleteAppPassword: (id) => ipcInvoke('settingsMailcowDeleteAppPassword', { id }),
-  settingsMailcowUpdateUserAcl: (aclJson) => ipcInvoke('settingsMailcowUpdateUserAcl', { aclJson }),
-  // Updater
-  checkForUpdates: () => ipcInvoke('checkForUpdates'),
-  getAppVersion: () => ipcInvoke('getAppVersion'),
-  // Multi-account
-  getAccounts: () => ipcInvoke('getAccounts'),
-  saveAccount: (account) => ipcInvoke('saveAccount', account),
-  removeAccount: (params) => ipcInvoke('removeAccount', params),
-  switchAccount: (params) => ipcInvoke('switchAccount', params),
-} satisfies Window['electron'])
+const bridge: Window['electron'] = {
+  auth: {
+    discover: input => ipcRenderer.invoke('auth:discover', input),
+    openWeb: input => ipcRenderer.invoke('auth:openWeb', input),
+    password: input => ipcRenderer.invoke('auth:password', input),
+    native: input => ipcRenderer.invoke('auth:native', input),
+    restore: () => ipcRenderer.invoke('auth:restore'),
+    accounts: () => ipcRenderer.invoke('auth:accounts'),
+    switchAccount: input => ipcRenderer.invoke('auth:switchAccount', input),
+    remove: input => ipcRenderer.invoke('auth:remove', input),
+    logout: () => ipcRenderer.invoke('auth:logout'),
+    cancel: () => ipcRenderer.invoke('auth:cancel'),
+  },
+  mail: {
+    folders: input => ipcRenderer.invoke('mail:folders', input),
+    list: input => ipcRenderer.invoke('mail:list', input),
+    body: input => ipcRenderer.invoke('mail:body', input),
+    setFlag: input => ipcRenderer.invoke('mail:setFlag', input),
+    move: input => ipcRenderer.invoke('mail:move', input),
+    trash: input => ipcRenderer.invoke('mail:trash', input),
+    chooseAttachments: input => ipcRenderer.invoke('mail:chooseAttachments', input),
+    saveAttachment: input => ipcRenderer.invoke('mail:saveAttachment', input),
+    draftList: input => ipcRenderer.invoke('mail:draftList', input),
+    draftGet: input => ipcRenderer.invoke('mail:draftGet', input),
+    draftSave: input => ipcRenderer.invoke('mail:draftSave', input),
+    draftDelete: input => ipcRenderer.invoke('mail:draftDelete', input),
+    send: input => ipcRenderer.invoke('mail:send', input),
+  },
+  desktop: {
+    getPreferences: () => ipcRenderer.invoke('desktop:getPreferences'),
+    updatePreferences: patch => ipcRenderer.invoke('desktop:updatePreferences', patch),
+    testNotification: () => ipcRenderer.invoke('desktop:testNotification'),
+    forgetLegacyApiKey: () => ipcRenderer.invoke('desktop:forgetLegacyApiKey'),
+    history: () => ipcRenderer.invoke('desktop:history'),
+  },
+  sieve: {
+    load: () => ipcRenderer.invoke('sieve:load'),
+    apply: input => ipcRenderer.invoke('sieve:apply', input),
+  },
+  onNotificationOpen: listener => {
+    const handler = (_event: import('electron').IpcRendererEvent, destination: DesktopDestination) => listener(destination);
+    ipcRenderer.on('desktop:open', handler);
+    return () => { ipcRenderer.removeListener('desktop:open', handler); };
+  },
+  davCalendars: () => ipcRenderer.invoke('davCalendars'),
+  davCalendarRange: input => ipcRenderer.invoke('davCalendarRange', input),
+  davEventAction: input => ipcRenderer.invoke('davEventAction', input),
+  davCreateCalendar: input => ipcRenderer.invoke('davCreateCalendar', input),
+  davAddressBooks: () => ipcRenderer.invoke('davAddressBooks'),
+  davImportCard: input => ipcRenderer.invoke('davImportCard', input),
+  getUserCredentials: () => ipcRenderer.invoke('getUserCredentials'),
+  imapFetchFolders: () => ipcRenderer.invoke('imapFetchFolders'),
+  imapFetchEmails: (folder, page, limit) => ipcRenderer.invoke('imapFetchEmails', { folder, page, limit }),
+  imapFetchEmailBody: (folder, uid) => ipcRenderer.invoke('imapFetchEmailBody', { folder, uid }),
+  imapDeleteEmail: (folder, uid) => ipcRenderer.invoke('imapDeleteEmail', { folder, uid }),
+  imapMoveEmail: (folder, uid, toFolder) => ipcRenderer.invoke('imapMoveEmail', { folder, uid, toFolder }),
+  imapMarkEmailSeen: (folder, uid, seen) => ipcRenderer.invoke('imapMarkEmailSeen', { folder, uid, seen }),
+  smtpSendEmail: params => ipcRenderer.invoke('smtpSendEmail', params),
+  calCreateConn: () => ipcRenderer.invoke('calCreateConn'),
+  calGetCalendars: () => ipcRenderer.invoke('calGetCalendars'),
+  calQueryCalendar: (calendar, month, year) => ipcRenderer.invoke('calQueryCalendar', { calendar, month, year }),
+  calCreateEvent: params => ipcRenderer.invoke('calCreateEvent', params),
+  calUpdateEvent: params => ipcRenderer.invoke('calUpdateEvent', params),
+  calDeleteEvent: calendarObject => ipcRenderer.invoke('calDeleteEvent', { calendarObject }),
+  calCreateCalendar: params => ipcRenderer.invoke('calCreateCalendar', params),
+  calGetAllAccountCalendars: () => ipcRenderer.invoke('calGetAllAccountCalendars'),
+  calQueryCalendarForAccount: (accountEmail, accountHost, calendar, month, year) =>
+    ipcRenderer.invoke('calQueryCalendarForAccount', { accountEmail, accountHost, calendar, month, year }),
+  calCreateEventForAccount: params => ipcRenderer.invoke('calCreateEventForAccount', params),
+  calCreateCalendarForAccount: params => ipcRenderer.invoke('calCreateCalendarForAccount', params),
+  cardCreateConn: () => ipcRenderer.invoke('cardCreateConn'),
+  cardFetchAddressBooks: () => ipcRenderer.invoke('cardFetchAddressBooks'),
+  cardFetchContacts: addressBook => ipcRenderer.invoke('cardFetchContacts', { addressBook }),
+  cardCreateContact: params => ipcRenderer.invoke('cardCreateContact', params),
+  cardUpdateContact: params => ipcRenderer.invoke('cardUpdateContact', params),
+  cardDeleteContact: vCard => ipcRenderer.invoke('cardDeleteContact', { vCard }),
+  checkForUpdates: () => ipcRenderer.invoke('checkForUpdates'),
+  getAppVersion: () => ipcRenderer.invoke('getAppVersion'),
+  getAccounts: () => ipcRenderer.invoke('getAccounts'),
+  removeAccount: params => ipcRenderer.invoke('removeAccount', params),
+  switchAccount: params => ipcRenderer.invoke('switchAccount', params),
+};
 
-function ipcInvoke<Key extends keyof EventPayloadMapping>(
-  key: Key,
-  params?: any
-): Promise<EventPayloadMapping[Key]> {
-  return ipcRenderer.invoke(key, params);
-}
-
-function ipcSend<Key extends keyof EventPayloadMapping>(
-  key: Key,
-  payload: EventPayloadMapping[Key]
-) {
-  ipcRenderer.send(key, payload);
-}
+contextBridge.exposeInMainWorld('electron', bridge);

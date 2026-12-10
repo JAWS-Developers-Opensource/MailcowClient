@@ -72,11 +72,11 @@ export const getCalendarsAllAccounts = async (): Promise<AccountCalendarsResult[
     const accounts = await getAccountsWithCredentials();
     const primary = await getCredentials();
 
-    let allAccounts = [...accounts];
+    const allAccounts = [...accounts];
     if (primary.email && primary.host && primary.password) {
         const exists = accounts.some(a => a.email === primary.email && a.host === primary.host);
         if (!exists) {
-            allAccounts.unshift({ email: primary.email, password: primary.password, host: primary.host });
+            allAccounts.unshift(primary);
         }
     }
 
@@ -86,8 +86,8 @@ export const getCalendarsAllAccounts = async (): Promise<AccountCalendarsResult[
             const client = await getClientForCredentials(account);
             const cals = await client.fetchCalendars();
             results.push({ accountEmail: account.email, accountHost: account.host, accountLabel: account.label, calendars: cals });
-        } catch (e: any) {
-            Logger.error('caldav', `Failed to fetch calendars for ${account.email}: ${e?.message}`);
+        } catch (e: unknown) {
+            Logger.error('caldav', `Failed to fetch calendars for ${account.email}: ${e instanceof Error ? e.message : String(e)}`);
         }
     }
     return results;
@@ -102,8 +102,8 @@ export const queryCalendarForAccount = async (params: {
 }): Promise<DAVCalendarObject[]> => {
     const accounts = await getAccountsWithCredentials();
     const account = accounts.find(a => a.email === params.accountEmail && a.host === params.accountHost);
-    const primary = await getCredentials();
-    const creds = account ?? primary;
+    const creds = account;
+    if (!creds) throw new Error('No credentials found for account');
     if (!creds.email || !creds.password || !creds.host) throw new Error('No credentials found for account');
     const client = await getClientForCredentials(creds);
     const startDate = new Date(params.year, params.month, 1).toISOString();
@@ -140,8 +140,8 @@ export const createEventForAccount = async (params: {
 }): Promise<void> => {
     const accounts = await getAccountsWithCredentials();
     const account = accounts.find(a => a.email === params.accountEmail && a.host === params.accountHost);
-    const primary = await getCredentials();
-    const creds = account ?? primary;
+    const creds = account;
+    if (!creds) throw new Error('No credentials found for account');
     const client = await getClientForCredentials(creds);
     const uid = generateUUID();
     const icsData = buildICSEvent({
@@ -169,8 +169,8 @@ export const createCalendarForAccount = async (params: {
 }): Promise<void> => {
     const accounts = await getAccountsWithCredentials();
     const account = accounts.find(a => a.email === params.accountEmail && a.host === params.accountHost);
-    const primary = await getCredentials();
-    const creds = account ?? primary;
+    const creds = account;
+    if (!creds) throw new Error('No credentials found for account');
     const client = await getClientForCredentials(creds);
     const calendarId = generateUUID();
     const calendarUrl = `https://${creds.host}/SOGo/dav/${encodeURIComponent(creds.email ?? '')}/Calendar/${calendarId}/`;

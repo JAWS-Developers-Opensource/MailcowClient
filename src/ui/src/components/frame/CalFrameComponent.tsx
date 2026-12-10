@@ -1,5 +1,4 @@
 import React from 'react';
-import Sidebar from './SideBarComponent';
 import './CalFrameComponent.css';
 import { CalSideBarComponent } from '../cal/CalSideBarComponent';
 

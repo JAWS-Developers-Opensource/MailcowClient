@@ -7,12 +7,16 @@ import {
     FiMinus,
 } from 'react-icons/fi';
 import { MdFormatListNumbered, MdFormatStrikethrough, MdFormatColorText } from 'react-icons/md';
+import type { ComposeSeed, MailAccount } from '../../types/mail.types';
+import { formattedHtml, textHtml } from './messagePresentation';
 
 interface ComposeEmailProps {
     onClose: () => void;
     initialTo?: string;
     initialSubject?: string;
     initialBody?: string;
+    seed?: ComposeSeed;
+    account?: MailAccount;
 }
 
 const FONTS = ['Arial', 'Georgia', 'Trebuchet MS', 'Verdana', 'Courier New', 'Times New Roman'];
@@ -23,30 +27,30 @@ const ComposeEmailComponent: React.FC<ComposeEmailProps> = ({
     initialTo = '',
     initialSubject = '',
     initialBody = '',
+    seed,
+    account,
 }) => {
     const { addNotification } = useNotification();
-    const [to, setTo] = useState(initialTo);
-    const [cc, setCc] = useState('');
-    const [bcc, setBcc] = useState('');
-    const [subject, setSubject] = useState(initialSubject);
+    const [to, setTo] = useState(seed?.to ?? initialTo);
+    const [cc, setCc] = useState(seed?.cc ?? '');
+    const [bcc, setBcc] = useState(seed?.bcc ?? '');
+    const [subject, setSubject] = useState(seed?.subject ?? initialSubject);
     const [sending, setSending] = useState(false);
-    const [showCc, setShowCc] = useState(false);
-    const [showBcc, setShowBcc] = useState(false);
+    const [showCc, setShowCc] = useState(!!seed?.cc);
+    const [showBcc, setShowBcc] = useState(!!seed?.bcc);
     const [fullscreen, setFullscreen] = useState(false);
     const [font, setFont] = useState('Arial');
     const [fontSize, setFontSize] = useState('14');
     const editorRef = useRef<HTMLDivElement>(null);
+    const submissionRef = useRef<{ content: string; id: string }>();
 
     // Initialize editor content
     useEffect(() => {
-        if (editorRef.current && initialBody) {
-            editorRef.current.innerHTML = initialBody.replace(/\n/g, '<br>');
-        }
         if (editorRef.current) {
-            editorRef.current.style.fontFamily = font;
-            editorRef.current.style.fontSize = fontSize + 'px';
+            const body = seed?.body ?? initialBody;
+            editorRef.current.innerHTML = seed?.isHtml === false ? textHtml(body) : formattedHtml(body);
         }
-    }, []);
+    }, [initialBody, seed]);
 
     // Note: document.execCommand is deprecated in the web spec but remains fully
     // supported in Electron's Chromium renderer. For a standalone web app a library
@@ -67,7 +71,6 @@ const ComposeEmailComponent: React.FC<ComposeEmailProps> = ({
         exec('fontSize', '3');
         const selection = window.getSelection();
         if (selection && selection.rangeCount > 0) {
-            const range = selection.getRangeAt(0);
             const fontElements = editorRef.current?.querySelectorAll('font[size="3"]');
             fontElements?.forEach((el) => {
                 (el as HTMLElement).style.fontSize = newSize + 'px';
@@ -100,22 +103,28 @@ const ComposeEmailComponent: React.FC<ComposeEmailProps> = ({
         setSending(true);
         try {
             const bodyHtml = getHtmlContent();
-            const result = await window.electron.smtpSendEmail({
+            const message = {
                 to,
                 cc: cc || undefined,
                 bcc: bcc || undefined,
                 subject,
                 body: bodyHtml,
                 isHtml: true,
-            });
+                inReplyTo: seed?.inReplyTo,
+                references: seed?.references,
+            };
+            const content = JSON.stringify(message);
+            if (submissionRef.current?.content !== content) submissionRef.current = { content, id: crypto.randomUUID() };
+            const result = await window.electron.mail.send({ ...message, account, submissionId: submissionRef.current.id });
             if (result.success) {
-                addNotification('Mail', 'Email sent!', 'success');
+                addNotification('Mail', result.warning ?? 'Email sent!', result.warning ? 'info' : 'success');
                 onClose();
             } else {
+                if (result.delivery === 'failed') submissionRef.current = undefined;
                 addNotification('Mail', `Send failed: ${result.error}`, 'error');
             }
-        } catch (e: any) {
-            addNotification('Mail', `Error: ${e.message}`, 'error');
+        } catch (e: unknown) {
+            addNotification('Mail', `Error: ${e instanceof Error ? e.message : String(e)}`, 'error');
         }
         setSending(false);
     };
@@ -129,7 +138,7 @@ const ComposeEmailComponent: React.FC<ComposeEmailProps> = ({
                 {/* ── Header ────────────────────────────────────────── */}
                 <div className="compose-header">
                     <span className="compose-header-title">
-                        {initialTo ? '↩ Reply' : 'New Message'}
+                        {seed?.inReplyTo || initialTo ? '↩ Reply' : 'New Message'}
                     </span>
                     <div className="compose-header-actions">
                         <button

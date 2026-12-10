@@ -140,28 +140,19 @@ type UpdateInfo = {
     releaseNotes: string;
 };
 
-type MailcowOverview = {
-    mailbox: string;
-    mailboxInfo: any;
-    aliases: any;
-    appPasswords: any;
-};
+type DAVCalendar = import('tsdav').DAVCalendar;
+type DAVCalendarObject = import('tsdav').DAVCalendarObject;
+type DAVAddressBook = import('tsdav').DAVAddressBook;
+type DAVVCard = import('tsdav').DAVVCard;
+type DAVResponse = import('tsdav').DAVResponse;
+type DesktopPreferences = import('./src/electron/core/desktop.js').DesktopPreferences;
+type DesktopDestination = import('./src/electron/core/desktop.js').Destination;
 
 // ─── IPC payload mapping ──────────────────────────────────────────────────────
 
 type EventPayloadMapping = {
-    // Auth / credentials
-    imapCheckCredentials: ImapLogin;
-    saveUserCredentials: UserCredentials;
+    // Account metadata only. Secrets never leave the main process.
     getUserCredentials: PublicCredentials;
-    removeUserCredentials: void;
-    autoLogin: AutoLoginResult;
-    // OAuth2
-    checkOAuth2Available: OAuth2AvailabilityResult;
-    startOAuth2Login: OAuth2LoginResult;
-    saveOAuth2Credentials: void;
-    getOAuth2Credentials: OAuth2Credentials | null;
-    removeOAuth2Credentials: void;
     // IMAP – email
     imapFetchFolders: ImapFolderList;
     imapFetchEmails: ImapEmailList;
@@ -172,7 +163,7 @@ type EventPayloadMapping = {
     // SMTP – send
     smtpSendEmail: SmtpSendResult;
     // CalDAV
-    calCreateConn: any;
+    calCreateConn: void;
     calGetCalendars: DAVCalendar[];
     calQueryCalendar: DAVResponse[];
     calCreateEvent: void;
@@ -190,21 +181,11 @@ type EventPayloadMapping = {
     cardCreateContact: void;
     cardUpdateContact: void;
     cardDeleteContact: void;
-    // Settings
-    settingsSaveApiKey: void;
-    settingsGetApiKey: string | null;
-    settingsMailcowGetOverview: MailcowOverview;
-    settingsMailcowCreateAlias: any;
-    settingsMailcowDeleteAlias: any;
-    settingsMailcowCreateAppPassword: any;
-    settingsMailcowDeleteAppPassword: any;
-    settingsMailcowUpdateUserAcl: any;
     // Updater
     checkForUpdates: UpdateInfo;
     getAppVersion: string;
     // Multi-account (password never returned to renderer)
     getAccounts: { email: string; host: string; label?: string }[];
-    saveAccount: void;
     removeAccount: void;
     switchAccount: void;
 };
@@ -212,19 +193,14 @@ type EventPayloadMapping = {
 // ─── Window.electron interface ────────────────────────────────────────────────
 
 interface Window {
-    electron: {
-        // Auth
-        imapCheckCredentials: (email: string, password: string, host: string) => Promise<ImapLogin>;
-        saveUserCredentials: (userCredentials: UserCredentials) => void;
+    __MC_DEBUG__?: boolean;
+    electron: import('./src/electron/core/davTypes.js').DavBridge & {
+        desktop: import('./src/electron/core/desktop.js').DesktopBridge;
+        mail: import('./src/electron/core/mail.js').MailBridge;
+        sieve: import('./src/electron/core/sieve.js').SieveBridge;
+        auth: import('./src/electron/core/auth-contract.js').AuthBridge;
+        onNotificationOpen: (listener: (destination: DesktopDestination) => void) => () => void;
         getUserCredentials: () => Promise<PublicCredentials>;
-        removeUserCredentials: () => Promise<void>;
-        autoLogin: () => Promise<AutoLoginResult>;
-        // OAuth2
-        checkOAuth2Available: (host: string) => Promise<OAuth2AvailabilityResult>;
-        startOAuth2Login: (host: string, clientId: string, clientSecret?: string) => Promise<OAuth2LoginResult>;
-        saveOAuth2Credentials: (credentials: OAuth2Credentials) => Promise<void>;
-        getOAuth2Credentials: () => Promise<OAuth2Credentials | null>;
-        removeOAuth2Credentials: () => Promise<void>;
         // IMAP – email
         imapFetchFolders: () => Promise<ImapFolderList>;
         imapFetchEmails: (folder: string, page: number, limit: number) => Promise<ImapEmailList>;
@@ -243,7 +219,7 @@ interface Window {
             replyTo?: string;
         }) => Promise<SmtpSendResult>;
         // CalDAV
-        calCreateConn: () => Promise<any>;
+        calCreateConn: () => Promise<void>;
         calGetCalendars: () => Promise<DAVCalendar[]>;
         calQueryCalendar: (calendar: DAVCalendar, month: number, year: number) => Promise<DAVResponse[]>;
         calCreateEvent: (params: {
@@ -321,21 +297,11 @@ interface Window {
             website?: string;
         }) => Promise<void>;
         cardDeleteContact: (vCard: DAVVCard) => Promise<void>;
-        // Settings
-        settingsSaveApiKey: (apiKey: string) => Promise<void>;
-        settingsGetApiKey: () => Promise<string | null>;
-        settingsMailcowGetOverview: () => Promise<MailcowOverview>;
-        settingsMailcowCreateAlias: (address: string, goto?: string, active?: boolean) => Promise<any>;
-        settingsMailcowDeleteAlias: (address: string) => Promise<any>;
-        settingsMailcowCreateAppPassword: (description: string, appPassword: string) => Promise<any>;
-        settingsMailcowDeleteAppPassword: (id: string) => Promise<any>;
-        settingsMailcowUpdateUserAcl: (aclJson: string) => Promise<any>;
         // Updater
         checkForUpdates: () => Promise<UpdateInfo>;
         getAppVersion: () => Promise<string>;
         // Multi-account
         getAccounts: () => Promise<{ email: string; host: string; label?: string }[]>;
-        saveAccount: (account: { email: string; password: string; host: string; label?: string }) => Promise<void>;
         removeAccount: (params: { email: string; host: string }) => Promise<void>;
         switchAccount: (params: { email: string; host: string }) => Promise<void>;
     };

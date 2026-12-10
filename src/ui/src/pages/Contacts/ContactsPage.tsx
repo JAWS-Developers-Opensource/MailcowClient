@@ -1,58 +1,65 @@
 import React, { useState, useEffect } from 'react';
 import './ContactsPage.css';
-import { DAVAddressBook, DAVVCard } from 'tsdav';
-import { Contact, parseVCard } from '../../types/contact.types';
+import type { DavCollection, DavResource } from '../../../../electron/core/davTypes';
+import { parseVCard } from '../../../../electron/core/vcard';
+import type { Contact } from '../../types/contact.types';
+import { dav, errorText } from '../../components/cal/davUi';
+import { useLanguage } from '../../contexts/LanguageContext';
+import { useAuth } from '../../contexts/AuthContext';
 import ContactFormComponent from '../../components/contacts/ContactFormComponent';
 import { useNotification } from '../../contexts/NotificationContext';
 import { FiSearch, FiUserPlus, FiRefreshCw, FiEdit2, FiTrash2 } from 'react-icons/fi';
 
+type CardRow = ReturnType<typeof parseVCard> & {vCard: DavResource};
+const bookKey = (b: DavCollection | null) => b && JSON.stringify([b.accountHost,b.accountEmail,b.url]);
 const ContactsPage: React.FC = () => {
     const { addNotification } = useNotification();
+    const { user } = useAuth();
+    const { t } = useLanguage();
 
-    const [addressBooks, setAddressBooks] = useState<DAVAddressBook[]>([]);
-    const [selectedBook, setSelectedBook] = useState<DAVAddressBook | null>(null);
-    const [contacts, setContacts] = useState<(Contact & { vCard: DAVVCard })[]>([]);
+    const [addressBooks, setAddressBooks] = useState<DavCollection[]>([]);
+    const [selectedBook, setSelectedBook] = useState<DavCollection | null>(null);
+    const [contacts, setContacts] = useState<CardRow[]>([]);
+    const [error,setError] = useState('');
+    const [generation,setGeneration] = useState(0);
     const [search, setSearch] = useState('');
     const [loading, setLoading] = useState(false);
 
     const [showForm, setShowForm] = useState(false);
-    const [editingContact, setEditingContact] = useState<(Contact & { vCard: DAVVCard }) | null>(null);
+    const [editingContact, setEditingContact] = useState<CardRow | null>(null);
     const [saving, setSaving] = useState(false);
 
     // ── Load address books ────────────────────────────────────────────────────
 
-    const loadAddressBooks = async () => {
-        setLoading(true);
-        try {
-            await window.electron.cardCreateConn();
-            const books = await window.electron.cardFetchAddressBooks();
-            setAddressBooks(books);
-            if (books.length > 0) {
-                setSelectedBook(books[0]);
-                await loadContacts(books[0]);
+    useEffect(() => {
+        let current = true;
+        setAddressBooks([]); setSelectedBook(null); setContacts([]); setError(''); setLoading(true);
+        void dav().davAddressBooks().then(books => {
+            if (!current) return;
+            setAddressBooks(books); setSelectedBook(books.find(b => b.accountEmail === user.email && b.accountHost === user.host) ?? books[0] ?? null);
+            if (!books.length) setLoading(false);
+        }).catch(e => { if (current) { setError(errorText(e)); setLoading(false); } });
+        return () => {current = false;};
+    }, [user.email,user.host]);
+
+    useEffect(() => {
+        let current = true;
+        setShowForm(false); setEditingContact(null); setContacts([]);
+        if (!selectedBook) return;
+        setLoading(true); setError('');
+        void window.electron.cardFetchContacts(selectedBook).then(rows => {
+            if (!current) return;
+            const parsed: CardRow[] = [];
+            let failed = 0;
+            for (const r of rows as DavResource[]) {
+                try { parsed.push({...parseVCard(r.data),vCard:r}); } catch { failed++; }
             }
-        } catch (e: any) {
-            addNotification("Contacts", `Failed to load address books: ${e.message}`, 'error');
-        }
-        setLoading(false);
-    };
-
-    const loadContacts = async (book: DAVAddressBook) => {
-        setLoading(true);
-        try {
-            const vcards = await window.electron.cardFetchContacts(book);
-            const parsed = vcards.map((vc) => ({
-                ...parseVCard(vc.data ?? ''),
-                vCard: vc,
-            }));
-            setContacts(parsed.filter((c) => c.displayName.trim()));
-        } catch (e: any) {
-            addNotification("Contacts", `Failed to load contacts: ${e.message}`, 'error');
-        }
-        setLoading(false);
-    };
-
-    useEffect(() => { loadAddressBooks(); }, []);
+            setContacts(parsed);
+            if (failed) setError(`${failed} invalid vCard(s)`);
+        }).catch(e => { if(current) setError(errorText(e)); }).finally(() => { if(current) setLoading(false); });
+        return () => {current = false;};
+    }, [selectedBook,generation]);
+    const refresh = () => setGeneration(i => i+1);
 
     // ── Filter ────────────────────────────────────────────────────────────────
 
@@ -60,7 +67,7 @@ const ContactsPage: React.FC = () => {
         const q = search.toLowerCase();
         return (
             c.displayName.toLowerCase().includes(q) ||
-            c.email.toLowerCase().includes(q) ||
+            c.emails.some(a => a.toLowerCase().includes(q)) ||
             c.company.toLowerCase().includes(q)
         );
     });
@@ -86,25 +93,25 @@ const ContactsPage: React.FC = () => {
             }
             setShowForm(false);
             setEditingContact(null);
-            await loadContacts(selectedBook);
-        } catch (e: any) {
-            addNotification("", `Save failed: ${e.message}`, 'error');
+            refresh();
+        } catch (e) {
+            addNotification(t('nav.contacts'), errorText(e), 'error');
         }
         setSaving(false);
     };
 
-    const handleDelete = async (contact: Contact & { vCard: DAVVCard }) => {
-        if (!confirm(`Delete contact "${contact.displayName}"?`)) return;
+    const handleDelete = async (contact: CardRow) => {
+        if (!confirm(`${t('contacts.delete')} "${contact.displayName}"?`)) return;
         try {
             await window.electron.cardDeleteContact(contact.vCard);
             addNotification("Contacts", 'Contact deleted.', 'success');
-            setContacts((prev) => prev.filter((c) => c.uid !== contact.uid));
-        } catch (e: any) {
-            addNotification("", `Delete failed: ${e.message}`, 'error');
+            refresh();
+        } catch (e) {
+            addNotification(t('nav.contacts'), errorText(e), 'error');
         }
     };
 
-    const openEdit = (contact: Contact & { vCard: DAVVCard }) => {
+    const openEdit = (contact: CardRow) => {
         setEditingContact(contact);
         setShowForm(true);
     };
@@ -133,12 +140,9 @@ const ContactsPage: React.FC = () => {
                 <ul className="address-book-list">
                     {addressBooks.map((book) => (
                         <li
-                            key={book.url}
-                            className={`address-book-item${selectedBook?.url === book.url ? ' address-book-item--active' : ''}`}
-                            onClick={async () => {
-                                setSelectedBook(book);
-                                await loadContacts(book);
-                            }}
+                            key={bookKey(book)}
+                            className={`address-book-item${bookKey(selectedBook) === bookKey(book) ? ' address-book-item--active' : ''}`}
+                            onClick={() => setSelectedBook(book)}
                         >
                             📒 {String(book.displayName ?? book.url)}
                         </li>
@@ -164,13 +168,14 @@ const ContactsPage: React.FC = () => {
                     </button>
                     <button
                         className="contacts-refresh-btn"
-                        onClick={() => selectedBook && loadContacts(selectedBook)}
+                        onClick={refresh}
                         title="Refresh"
                     >
                         <FiRefreshCw size={15} className={loading ? 'spin' : ''} />
                     </button>
                 </div>
 
+                {error && <div role="alert">{error}</div>}
                 {loading ? (
                     <div className="contacts-loading">Loading contacts…</div>
                 ) : filtered.length === 0 ? (

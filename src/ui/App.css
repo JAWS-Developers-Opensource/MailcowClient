@@ -1,64 +1,80 @@
-body {
-    min-width: 720px;
-    min-height: 100vh;
-    background: var(--background-color, #f4f6f9);
-    color: var(--text-color, #172436);
-    font-family: Inter, "Segoe UI", Roboto, -apple-system, BlinkMacSystemFont, sans-serif;
-    font-optical-sizing: auto;
-    font-size: 14px;
-    -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
+:root {
+    color-scheme: light;
+    --background-color: #edf2f7; --card-bg: #fff; --sidebar-background-color: #f7f9fc;
+    --text-color: #1d2b3c; --text-muted: #526276; --border-color: #d3dce6;
+    --hover-background-color: #e8eff6; --input-bg: #fcfdff; --primary-color: #155eb0;
+    --primary-hover: #104c93; --on-accent: white; --accent-wash: #dfedff;
+    --danger-color: #ad2935; --danger-wash: #fcecef; --box-shadow: 0 2px 6px #152c4d0d;
+    --surface-radius: 12px; --control-radius: 7px; --hover-bg: var(--hover-background-color);
+    --sidebar-bg: var(--sidebar-background-color); --sidebar-text: var(--text-muted); --sidebar-text-active: var(--primary-color);
+    font-family: "Segoe UI Variable Text", "Segoe UI", -apple-system, system-ui, sans-serif;
 }
-
-button,
-input,
-select,
-textarea {
-    font: inherit;
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --background-color: #161c23; --card-bg: #232b35; --sidebar-background-color: #1d252e;
+    --text-color: #f0f3f7; --text-muted: #b2c0cf; --border-color: #3a4655;
+    --hover-background-color: #303e4e; --input-bg: #202832; --primary-color: #91c6ff;
+    --primary-hover: #b9dcff; --on-accent: #092943; --accent-wash: #293f56;
+    --danger-color: #ffabb3; --danger-wash: #442c34; --box-shadow: 0 2px 6px #0002;
 }
-
-button {
-    color: inherit;
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body { background: var(--background-color); color: var(--text-color); font-family: inherit; font-size: 14px; -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button, summary { cursor: pointer; }
+button:disabled, select:disabled { cursor: not-allowed; opacity: .58; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible,
+[tabindex]:focus-visible, summary:focus-visible, [contenteditable]:focus-visible {
+    outline: 2px solid var(--primary-color) !important; outline-offset: 2px;
 }
-
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible,
-[role="button"]:focus-visible {
-    outline: 3px solid color-mix(in srgb, var(--primary-color, #f47b20) 42%, transparent);
-    outline-offset: 2px;
+::selection { background: var(--accent-wash); color: var(--text-color); }
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb,var(--text-muted) 45%,transparent); background-clip: padding-box; border: 2px solid transparent; border-radius: 9px; }
+.mc-sr { position:absolute; width:1px; height:1px; padding:0; margin:-1px; clip-path:inset(50%); overflow:hidden; white-space:nowrap; border:0; }
+.mc-btn, .mc-icon, .mc-select, .mc-input {
+    border: 1px solid var(--border-color); border-radius: var(--control-radius); background: var(--card-bg);
+    min-height: 34px; padding: 6px 11px; color: var(--text-color);
 }
-
-::selection {
-    background: color-mix(in srgb, var(--primary-color, #f47b20) 24%, transparent);
+.mc-btn, .mc-icon { display: inline-flex; gap: 7px; align-items: center; justify-content: center; font-weight: 500; text-decoration:none; }
+.mc-icon { width: 34px; padding: 0; flex-shrink: 0; }
+.mc-icon svg, .mc-btn svg { flex-shrink:0; width:16px; height:16px; }
+.mc-quiet { border-color:transparent; background:transparent; }
+.mc-btn:not(:disabled):hover, .mc-icon:not(:disabled):hover { background: var(--hover-bg); }
+.mc-primary, .mc-btn.mc-primary:not(:disabled):hover { background: var(--primary-color); border-color: transparent; color: var(--on-accent); }
+.mc-btn.mc-primary:not(:disabled):hover { background: var(--primary-hover); }
+.mc-danger { color:var(--danger-color); }
+.mc-error { color:var(--danger-color); padding:10px 12px; background:var(--danger-wash); border-radius:7px; overflow-wrap:anywhere; }
+.mc-muted { color:var(--text-muted); }
+.mc-avatar { display:inline-grid; place-items:center; flex-shrink:0; border-radius:50%; width:32px; height:32px; background:var(--accent-wash); color:var(--primary-color); font-size:12px; font-weight:650; }
+.mc-dialog { margin:auto; padding:0; color:var(--text-color); background:var(--card-bg); border:1px solid var(--border-color); border-radius:14px; max-width:calc(100vw - 24px); max-height:calc(100vh - 24px); box-shadow:0 20px 70px #07142238; }
+.mc-dialog::backdrop { background:#091a2c68; }
+.mc-dialog-head,.mc-dialog-foot { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:14px 20px; }
+.mc-dialog-head { border-bottom:1px solid var(--border-color); }
+.mc-dialog-head h2 { font-size:19px; margin:0 auto 0 0; }
+.mc-dialog-foot { border-top:1px solid var(--border-color); justify-content:flex-end; }
+/* Also bring the DAV and account surfaces into the desktop's shared color system. */
+.frame .settings-page { height:100%; min-height:0; }
+.frame .settings-content { max-width:780px; }
+.frame :is(.settings-section,.contact-card,.cal-body .rbc-calendar,.event-detail-card,.popup-container,.contact-form) {
+    background:var(--card-bg); border:1px solid var(--border-color); border-radius:var(--surface-radius); box-shadow:var(--box-shadow);
 }
-
-::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
+.frame :is(.contacts-page,.contacts-main) { height:100%; min-width:0; }
+.frame :is(.contacts-toolbar,.cal-toolbar,.contacts-sidebar,.settings-section-title,.settings-input,.settings-textarea,.contact-form input,.contacts-search-wrap,.contacts-refresh-btn) { border-color:var(--border-color); box-shadow:none; }
+.frame :is(.settings-label,.settings-section-title,.settings-hint,.contacts-sidebar-title,.contact-detail,.contacts-empty,.contacts-loading,.quota-label) { color:var(--text-muted); }
+.frame :is(.settings-input,.settings-textarea,.contact-form input,.contact-form textarea) { color:var(--text-color); background:var(--input-bg); }
+.frame :is(.cal-new-btn,.add-event-button,.add-event-btn,.new-cal-save,.event-detail-edit-btn,.contacts-new-btn,.settings-save-btn,.settings-fetch-btn,.address-book-item--active,.cal-body .rbc-toolbar button.rbc-active,.cal-body .rbc-toolbar button:hover) {
+    background:var(--primary-color); color:var(--on-accent); border-radius:var(--control-radius); box-shadow:none;
 }
-
-::-webkit-scrollbar-thumb {
-    background: color-mix(in srgb, var(--text-muted, #68778a) 28%, transparent);
-    background-clip: padding-box;
-    border: 3px solid transparent;
-    border-radius: 999px;
+.frame :is(.cal-today-badge,.cal-body .rbc-date-cell.rbc-now,.cal-body .rbc-show-more) { background:var(--accent-wash); color:var(--primary-color); border-color:var(--border-color); }
+.frame .contact-card:focus-within .contact-actions { opacity:1; }
+.frame .contacts-grid { grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr)); }
+@media (max-width:760px) {
+    .frame .contacts-page, .frame .cal-frame { flex-direction:column; }
+    .frame :is(.contacts-sidebar,.cal-sidebar-container) { width:100%; max-width:none; min-width:0; max-height:25vh; height:auto; border:0; border-bottom:1px solid var(--border-color); }
+    .frame :is(.cal-toolbar,.contacts-toolbar) { padding:8px; flex-wrap:wrap; }
+    .frame .cal-body { padding:4px; }
+    .frame .settings-page { padding:14px; }
 }
-
-::-webkit-scrollbar-thumb:hover {
-    background: color-mix(in srgb, var(--text-muted, #68778a) 48%, transparent);
-    background-clip: padding-box;
-}
-
 @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-        scroll-behavior: auto !important;
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-    }
+    *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
 }

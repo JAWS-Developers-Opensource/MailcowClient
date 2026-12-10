@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
+import { createContext, useCallback, useContext, useState, ReactNode, useEffect } from 'react';
 
 export type Language = 'en' | 'it' | 'de';
 
@@ -31,7 +31,7 @@ const translations: Record<Language, Record<string, string>> = {
 
         // Mail page
         'mail.folders': 'Folders',
-        'mail.compose': 'Compose',
+        'mail.compose': 'New message',
         'mail.noEmailSelected': 'Select an email to read',
         'mail.loadingEmails': 'Loading…',
         'mail.loadingMore': 'Loading more…',
@@ -57,7 +57,7 @@ const translations: Record<Language, Record<string, string>> = {
         'compose.cc': 'CC',
         'compose.bcc': 'BCC',
         'compose.subject': 'Subject',
-        'compose.send': '✈ Send',
+        'compose.send': 'Send',
         'compose.sending': 'Sending…',
         'compose.discard': 'Discard',
         'compose.placeholder': 'Write your message here…',
@@ -163,7 +163,7 @@ const translations: Record<Language, Record<string, string>> = {
         'compose.cc': 'CC',
         'compose.bcc': 'CCN',
         'compose.subject': 'Oggetto',
-        'compose.send': '✈ Invia',
+        'compose.send': 'Invia',
         'compose.sending': 'Invio…',
         'compose.discard': 'Elimina',
         'compose.placeholder': 'Scrivi il tuo messaggio qui…',
@@ -265,7 +265,7 @@ const translations: Record<Language, Record<string, string>> = {
         'compose.cc': 'CC',
         'compose.bcc': 'BCC',
         'compose.subject': 'Betreff',
-        'compose.send': '✈ Senden',
+        'compose.send': 'Senden',
         'compose.sending': 'Wird gesendet…',
         'compose.discard': 'Verwerfen',
         'compose.placeholder': 'Schreiben Sie Ihre Nachricht hier…',
@@ -322,6 +322,88 @@ const translations: Record<Language, Record<string, string>> = {
 
 // ── Context ───────────────────────────────────────────────────────────────────
 
+const desktop: Record<string, [string, string, string]> = {
+    'app.workspace': ['Workspace', 'Area di lavoro', 'Arbeitsbereich'],
+    'app.navigation': ['Main navigation', 'Navigazione principale', 'Hauptnavigation'],
+    'app.skip': ['Skip to content', 'Vai al contenuto', 'Zum Inhalt springen'],
+    'app.loading': ['Opening workspace…', 'Apertura area di lavoro…', 'Arbeitsbereich wird geöffnet…'],
+    'app.close': ['Close', 'Chiudi', 'Schließen'],
+    'app.retry': ['Try again', 'Riprova', 'Erneut versuchen'],
+    'app.cancel': ['Cancel', 'Annulla', 'Abbrechen'],
+    'app.accountError': ['Could not switch accounts.', 'Impossibile cambiare account.', 'Kontowechsel fehlgeschlagen.'],
+    'app.update': ['Update available', 'Aggiornamento disponibile', 'Update verfügbar'],
+    'app.current': ['Current version', 'Versione attuale', 'Aktuelle Version'],
+    'app.latest': ['Latest version', 'Ultima versione', 'Neueste Version'],
+    'app.changes': ['What’s new', 'Novità', 'Neuerungen'],
+    'app.release': ['View release', 'Apri versione', 'Version ansehen'],
+    'app.later': ['Later', 'Più tardi', 'Später'],
+    'mail.inbox': ['Inbox', 'Posta in arrivo', 'Posteingang'],
+    'mail.sent': ['Sent', 'Posta inviata', 'Gesendet'],
+    'mail.archive': ['Archive', 'Archivio', 'Archiv'],
+    'mail.drafts': ['Drafts', 'Bozze', 'Entwürfe'],
+    'mail.trash': ['Trash', 'Cestino', 'Papierkorb'],
+    'mail.junk': ['Junk', 'Indesiderata', 'Spam'],
+    'mail.saved': ['On this device', 'Su questo dispositivo', 'Auf diesem Gerät'],
+    'mail.localDrafts': ['Drafts on this device', 'Bozze su questo dispositivo', 'Entwürfe auf diesem Gerät'],
+    'mail.search': ['Search this folder', 'Cerca nella cartella', 'Diesen Ordner durchsuchen'],
+    'mail.searchResults': ['Search results', 'Risultati della ricerca', 'Suchergebnisse'],
+    'mail.noResults': ['No matching messages', 'Nessun messaggio corrispondente', 'Keine passenden Nachrichten'],
+    'mail.emptyHint': ['Messages in this folder will appear here.', 'Qui appariranno i messaggi di questa cartella.', 'Nachrichten in diesem Ordner erscheinen hier.'],
+    'mail.reader': ['Reading pane', 'Riquadro di lettura', 'Lesebereich'],
+    'mail.readerHint': ['Choose a message from the list to see it here.', 'Scegli un messaggio dall’elenco per visualizzarlo qui.', 'Wählen Sie eine Nachricht aus der Liste aus.'],
+    'mail.messagesLabel': ['Message list', 'Elenco messaggi', 'Nachrichtenliste'],
+    'mail.back': ['Back to messages', 'Torna ai messaggi', 'Zur Nachrichtenliste'],
+    'mail.foldersWidth': ['Folder pane width', 'Larghezza cartelle', 'Breite der Ordnerliste'],
+    'mail.listWidth': ['Message list width', 'Larghezza elenco', 'Breite der Nachrichtenliste'],
+    'mail.filters': ['Search filters', 'Filtri di ricerca', 'Suchfilter'],
+    'mail.all': ['All messages', 'Tutti i messaggi', 'Alle Nachrichten'],
+    'mail.unread': ['Unread', 'Non letti', 'Ungelesen'],
+    'mail.flagged': ['Flagged', 'Contrassegnati', 'Gekennzeichnet'],
+    'mail.flag': ['Flag message', 'Contrassegna messaggio', 'Nachricht kennzeichnen'],
+    'mail.unflag': ['Remove flag', 'Rimuovi contrassegno', 'Kennzeichnung entfernen'],
+    'mail.more': ['Load more', 'Carica altri', 'Weitere laden'],
+    'mail.clear': ['Clear search', 'Cancella ricerca', 'Suche löschen'],
+    'mail.noSubject': ['(No subject)', '(Nessun oggetto)', '(Kein Betreff)'],
+    'mail.unknown': ['Unknown sender', 'Mittente sconosciuto', 'Unbekannter Absender'],
+    'mail.from': ['From', 'Da', 'Von'],
+    'mail.to': ['To', 'A', 'An'],
+    'mail.date': ['Date', 'Data', 'Datum'],
+    'mail.after': ['From date', 'Dalla data', 'Ab Datum'],
+    'mail.before': ['Before date', 'Prima della data', 'Vor Datum'],
+    'mail.apply': ['Apply filters', 'Applica filtri', 'Filter anwenden'],
+    'mail.offline': ['Offline · Connect to refresh your mailbox.', 'Offline · Connettiti per aggiornare la posta.', 'Offline · Zum Aktualisieren Verbindung herstellen.'],
+    'mail.folderError': ['Folders could not be loaded.', 'Impossibile caricare le cartelle.', 'Ordner konnten nicht geladen werden.'],
+    'mail.listError': ['Messages could not be loaded.', 'Impossibile caricare i messaggi.', 'Nachrichten konnten nicht geladen werden.'],
+    'mail.bodyError': ['Message could not be opened.', 'Impossibile aprire il messaggio.', 'Nachricht konnte nicht geöffnet werden.'],
+    'mail.actionError': ['The action could not be completed.', 'Impossibile completare l’azione.', 'Die Aktion ist fehlgeschlagen.'],
+    'mail.permanent': ['Delete permanently?', 'Eliminare definitivamente?', 'Endgültig löschen?'],
+    'mail.cannotUndo': ['This message cannot be recovered.', 'Questo messaggio non può essere recuperato.', 'Diese Nachricht kann nicht wiederhergestellt werden.'],
+    'mail.attachments': ['Attachments', 'Allegati', 'Anhänge'],
+    'mail.saveAttachment': ['Save attachment', 'Salva allegato', 'Anhang speichern'],
+    'mail.body': ['Message body', 'Testo del messaggio', 'Nachrichtentext'],
+    'mail.noBody': ['This message has no text.', 'Questo messaggio non contiene testo.', 'Diese Nachricht enthält keinen Text.'],
+    'mail.sentBy': ['Sent by', 'Inviato da', 'Gesendet von'],
+    'compose.attach': ['Attach files', 'Allega file', 'Dateien anhängen'],
+    'compose.remove': ['Remove attachment', 'Rimuovi allegato', 'Anhang entfernen'],
+    'compose.save': ['Save and close', 'Salva e chiudi', 'Speichern und schließen'],
+    'compose.saved': ['Draft saved on this device', 'Bozza salvata sul dispositivo', 'Entwurf auf diesem Gerät gespeichert'],
+    'compose.syncError': ['Saved locally · Folder sync failed', 'Salvata in locale · Sincronizzazione non riuscita', 'Lokal gespeichert · Ordnersynchronisierung fehlgeschlagen'],
+    'compose.saving': ['Saving draft…', 'Salvataggio bozza…', 'Entwurf wird gespeichert…'],
+    'compose.saveError': ['Draft not saved. Keep this window open or try again.', 'Bozza non salvata. Lascia aperta la finestra o riprova.', 'Entwurf nicht gespeichert. Fenster offen lassen oder erneut versuchen.'],
+    'compose.failed': ['Send failed. Your message is still open.', 'Invio non riuscito. Il messaggio è ancora aperto.', 'Senden fehlgeschlagen. Die Nachricht ist weiterhin geöffnet.'],
+    'compose.unknown': ['Delivery is uncertain. Check Sent before sending another copy.', 'Consegna incerta. Controlla la posta inviata prima di inviare di nuovo.', 'Zustellung unklar. Prüfen Sie vor einem erneuten Versand den Ordner „Gesendet“.'],
+    'compose.partial': ['Only some recipients were accepted. Check Sent before sending again.', 'Solo alcuni destinatari accettati. Controlla la posta inviata prima di un nuovo invio.', 'Nur einige Empfänger akzeptiert. Prüfen Sie vor erneutem Versand den Ordner „Gesendet“.'],
+    'compose.copyFailed': ['Message sent, but a Sent copy could not be saved.', 'Messaggio inviato, ma copia non salvata.', 'Gesendet, aber die Kopie konnte nicht gespeichert werden.'],
+    'compose.cleanup': ['Message sent. The saved draft could not be removed.', 'Messaggio inviato. Impossibile rimuovere la bozza.', 'Gesendet. Der gespeicherte Entwurf konnte nicht entfernt werden.'],
+    'compose.contactsError': ['Contact suggestions unavailable', 'Suggerimenti contatti non disponibili', 'Kontaktvorschläge nicht verfügbar'],
+    'compose.bold': ['Bold', 'Grassetto', 'Fett'],
+    'compose.italic': ['Italic', 'Corsivo', 'Kursiv'],
+    'compose.underline': ['Underline', 'Sottolineato', 'Unterstrichen'],
+    'compose.bullets': ['Bulleted list', 'Elenco puntato', 'Aufzählung'],
+    'compose.numbered': ['Numbered list', 'Elenco numerato', 'Nummerierte Liste'],
+    'compose.signature': ['Insert signature', 'Inserisci firma', 'Signatur einfügen'],
+};
+
 type LanguageContextType = {
     language: Language;
     setLanguage: (lang: Language) => void;
@@ -346,11 +428,10 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
         if (typeof localStorage !== 'undefined') localStorage.setItem('mc_language', lang);
     };
 
-    const t = (key: string): string => {
-        const dict = (translations as Record<string, Record<string, string>>)[language];
-        const fallback = (translations as Record<string, Record<string, string>>)['en'];
-        return dict?.[key] ?? fallback?.[key] ?? key;
-    };
+    useEffect(() => { document.documentElement.lang = language; }, [language]);
+    const t = useCallback((key: string): string =>
+        desktop[key]?.[{ en: 0, it: 1, de: 2 }[language]] ?? translations[language][key] ?? translations.en[key] ?? key,
+    [language]);
 
     return (
         <LanguageContext.Provider value={{ language, setLanguage, t }}>

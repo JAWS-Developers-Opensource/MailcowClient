@@ -20,6 +20,10 @@ export type UpdateInfo = {
  */
 export async function checkForUpdates(): Promise<UpdateInfo> {
     const currentVersion = app.getVersion();
+    if (!app.isPackaged && process.env.MAILCOW_SKIP_UPDATE_CHECK === '1') {
+        return { updateAvailable: false, currentVersion, latestVersion: currentVersion,
+            releaseUrl: '', releaseName: '', releaseNotes: '' };
+    }
 
     const response = await net.fetch(RELEASES_API, {
         headers: {

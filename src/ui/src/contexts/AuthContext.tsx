@@ -1,12 +1,14 @@
-import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
+import { createContext, useContext, useState, type ReactNode, useEffect, useRef } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { AuthContextType, User } from '../types/auth.types';
-import { useNotification } from './NotificationContext';
+import type { AccountPublic } from '../../../electron/core/auth-contract';
 import LoadingScreen from '../components/frame/LoadingScreenComponent';
-import { useLoading } from './LoadingContext';
-
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+type AuthState = {
+    account: AccountPublic | null; user: { email: string; host: string; accountId: string; id: number; name: string; surname: string };
+    loading: boolean; isAuthenticated: boolean; restoreError: Error | null;
+    login: (account: AccountPublic) => void; logout: () => Promise<void>;
+    switchAccount: (id: string) => Promise<void>; removeAccount: (id: string) => Promise<void>;
+};
+const AuthContext = createContext<AuthState | undefined>(undefined);
 
 export const useAuth = () => {
     const context = useContext(AuthContext);
@@ -17,73 +19,51 @@ export const useAuth = () => {
 };
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-    const { addNotification } = useNotification();
-    const { setLoadingStatus, loading } = useLoading();
     const nav = useNavigate();
-
-    const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
-
-    const [user, setUser] = useState<User>({
-        email: "",
-        id: 0,
-        name: "",
-        surname: "",
-    });
-
-    /** Attempt automatic login on startup — credential check happens entirely in the
-     *  main process; the renderer never receives any stored password. */
-    const autoLogin = async () => {
-        setLoadingStatus(true);
-        try {
-            const result = await window.electron.autoLogin();
-            if (result.success) {
-                addNotification("Auth", "Welcome back", "success");
-                setUser({ name: "", surname: "", email: result.email, id: 0 });
-                setIsAuthenticated(true);
-                nav("/");
-            }
-        } catch {
-            // Auto-login failed — user will be directed to the login page
-        }
-        setLoadingStatus(false);
-    };
-
+    const [loading, setLoading] = useState(true);
+    const [account, setAccount] = useState<AccountPublic | null>(null);
+    const [restoreError, setError] = useState<Error | null>(null);
+    const generation = useRef(0);
     useEffect(() => {
-        autoLogin();
+        let mounted = true;
+        const seq = ++generation.current;
+        Promise.resolve().then(() => window.electron.auth.restore()).then(current => {
+            if (mounted && generation.current === seq) setAccount(current);
+        }, (e: unknown) => {
+            if (mounted && generation.current === seq) setError(e instanceof Error ? e : new Error('auth/network'));
+        }).finally(() => { if (mounted && generation.current === seq) setLoading(false); });
+        return () => { mounted = false; };
     }, []);
-
-    const login = (email: string) => {
-        setUser({
-            name: "",
-            surname: "",
-            email: email,
-            id: 0,
-        })
-        nav("/");
-        setIsAuthenticated(true);
+    const login = (next: AccountPublic) => {
+        ++generation.current;
+        setAccount(next); setLoading(false); setError(null);
+        nav('/mail', { replace: true });
     };
-
-    const logout = () => {
-        setLoadingStatus(true);
-        setIsAuthenticated(false);
-        setUser({ name: "", surname: "", email: "", id: 0 });
-        window.electron.removeUserCredentials();
-        window.electron.removeOAuth2Credentials();
-        setLoadingStatus(false);
+    const logout = async () => {
+        const seq = ++generation.current;
+        await window.electron.auth.logout();
+        if (generation.current === seq) { setAccount(null); setLoading(false); nav('/auth', { replace: true }); }
     };
-
+    const switchAccount = async (id: string) => {
+        const seq = ++generation.current;
+        const next = await window.electron.auth.switchAccount({ id });
+        if (generation.current === seq) { setAccount(next); setError(null); }
+    };
+    const removeAccount = async (id: string) => {
+        await window.electron.auth.remove({ id });
+        if (account?.id === id) { setAccount(null); nav('/auth', { replace: true }); }
+    };
+    const user = { email: account?.email ?? '', host: account?.host ?? '', accountId: account?.id ?? '', id: 0, name: '', surname: '' };
     return (
-        <AuthContext.Provider value={{ isAuthenticated, login, logout, loading, user }}>
+        <AuthContext.Provider value={{ account, user, isAuthenticated: !!account, login, logout, switchAccount, removeAccount, loading, restoreError }}>
             {children}
         </AuthContext.Provider>
     );
 };
 
 
-// Updated RequireAuth component
 export const RequireAuth = ({ children }: { children: ReactNode }) => {
     const { isAuthenticated, loading } = useAuth();
-    const nav = useNavigate();
 
     if (loading) {
         return <LoadingScreen />;
@@ -93,5 +73,10 @@ export const RequireAuth = ({ children }: { children: ReactNode }) => {
         return (<Navigate to="/auth" replace />)
     }
 
-    return <>{children} </>;
+    return <AccountBoundary>{children}</AccountBoundary>;
 };
+
+function AccountBoundary({ children }: { children: ReactNode }) {
+    const { account } = useAuth();
+    return <div key={account?.id} style={{ display: 'contents' }}>{children}</div>;
+}

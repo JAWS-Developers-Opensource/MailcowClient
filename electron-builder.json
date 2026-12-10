@@ -2,7 +2,7 @@
     "appId": "com.jawsdevelopers.mailcowclient",
     "files": ["dist-electron", "dist-react"],
     "productName": "Mailcow Client",
-    "extraResources": ["dist-electron/preload.cjs"],
+    "extraResources": [{ "from": "desktopIcon.png", "to": "tray.png" }],
     "icon": "./desktopIcon.png",
     "publish": [
         {

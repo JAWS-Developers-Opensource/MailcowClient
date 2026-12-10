@@ -32,7 +32,7 @@ function ts(): string {
 
 function log(level: LogLevel, context: string, message: string, ...args: unknown[]): void {
     if (level === 'DEBUG' && typeof window !== 'undefined') {
-        const mc = (window as any).__MC_DEBUG__;
+        const mc = window.__MC_DEBUG__;
         if (!mc) return;
     }
     const method = level === 'ERROR' ? console.error : level === 'WARN' ? console.warn : console.log;

@@ -1,11 +1,14 @@
 import React from "react";
 import "./LoadingScreenComponent.css";
+import { useLanguage } from '../../contexts/LanguageContext';
+import logo from '../../../images/desktopIcon.png';
 
 const LoadingScreen: React.FC = () => {
+    const { t } = useLanguage();
     return (
-        <div className="loading-container">
-            <div className="cow"></div>
-            <div className="loading-text">Loading... </div>
+        <div className="loading-container" role="status">
+            <img src={logo} alt="Mailcow" />
+            <div>{t('app.loading')}</div>
         </div>
     );
 };

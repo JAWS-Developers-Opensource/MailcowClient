@@ -1,8 +1,8 @@
 export type VarsContextType = {
-    cal: Record<string, any>;
-    car: Record<string, any>;
-    mail: Record<string, any>;
-    setVar: (group: "cal" | "car" | "mail", key: string, value: any) => void;
-    getVar: (group: "cal" | "car" | "mail", key: string) => any;
+    cal: Record<string, unknown>;
+    car: Record<string, unknown>;
+    mail: Record<string, unknown>;
+    setVar: (group: "cal" | "car" | "mail", key: string, value: unknown) => void;
+    getVar: (group: "cal" | "car" | "mail", key: string) => unknown;
     resetVars: (group: "cal" | "car" | "mail") => void;
 };
