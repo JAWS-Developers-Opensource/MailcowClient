@@ -8,7 +8,6 @@ Use Node.js **22** and the [OS prerequisites](CONTRIBUTING.md#set-up-a-checkout)
 
 ```shell
 npm ci
-npm exec -- electron-builder install-app-deps
 npm run dev
 ```
 
