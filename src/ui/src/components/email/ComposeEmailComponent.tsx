@@ -36,6 +36,7 @@ const ComposeEmailComponent: React.FC<ComposeEmailProps> = ({
     const [font, setFont] = useState('Arial');
     const [fontSize, setFontSize] = useState('14');
     const editorRef = useRef<HTMLDivElement>(null);
+    const submissionRef = useRef<{ content: string; id: string }>();
 
     // Initialize editor content
     useEffect(() => {
@@ -99,18 +100,22 @@ const ComposeEmailComponent: React.FC<ComposeEmailProps> = ({
         setSending(true);
         try {
             const bodyHtml = getHtmlContent();
-            const result = await window.electron.mail.send({
+            const message = {
                 to,
                 cc: cc || undefined,
                 bcc: bcc || undefined,
                 subject,
                 body: bodyHtml,
                 isHtml: true,
-            });
+            };
+            const content = JSON.stringify(message);
+            if (submissionRef.current?.content !== content) submissionRef.current = { content, id: crypto.randomUUID() };
+            const result = await window.electron.mail.send({ ...message, submissionId: submissionRef.current.id });
             if (result.success) {
-                addNotification('Mail', 'Email sent!', 'success');
+                addNotification('Mail', result.warning ?? 'Email sent!', result.warning ? 'info' : 'success');
                 onClose();
             } else {
+                if (result.delivery === 'failed') submissionRef.current = undefined;
                 addNotification('Mail', `Send failed: ${result.error}`, 'error');
             }
         } catch (e: unknown) {
