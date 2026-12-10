@@ -43,6 +43,12 @@ test('isolated desktop opens onboarding with its real preload bridge', async () 
         const version = await page.evaluate(() => window.electron.getAppVersion())
         expect(version).toBe(await app.evaluate(({ app }) => app.getVersion()))
         expect(await page.evaluate(() => window.electron.auth.accounts())).toEqual([])
+        expect(await page.evaluate(() => window.electron.mail.folders())).toMatchObject({
+            success: false, folders: [], error: 'auth/reauth',
+        })
+        await expect(page.evaluate(() => window.electron.desktop.getPreferences())).rejects.toThrow('auth/reauth')
+        await expect(page.evaluate(() => window.electron.sieve.load())).rejects.toThrow('auth/reauth')
+        await expect(page.evaluate(() => window.electron.davCalendars())).rejects.toThrow('auth/reauth')
         await expect(page.getByText('Demo - fictional data')).toHaveCount(0)
         await expect(page.getByRole('button', { name: /discover services/i })).toBeVisible()
         await testInfo.attach('desktop-onboarding', { body: await page.screenshot(), contentType: 'image/png' })

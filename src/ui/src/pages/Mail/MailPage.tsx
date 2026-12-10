@@ -294,7 +294,7 @@ const MailPage: React.FC = () => {
             </div>
 
             {showCompose && (
-                <ComposeEmailComponent onClose={() => setShowCompose(false)} />
+                <ComposeEmailComponent account={{ email: accountEmail, host: accountHost }} onClose={() => setShowCompose(false)} />
             )}
             {confirmUid !== undefined && <DesktopDialog label={t('mail.permanent')} onCancel={() => setConfirmUid(undefined)}>
                 <header className="mc-dialog-head"><h2>{t('mail.permanent')}</h2></header>

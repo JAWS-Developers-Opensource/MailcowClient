@@ -145,8 +145,8 @@ type DAVCalendarObject = import('tsdav').DAVCalendarObject;
 type DAVAddressBook = import('tsdav').DAVAddressBook;
 type DAVVCard = import('tsdav').DAVVCard;
 type DAVResponse = import('tsdav').DAVResponse;
-type DesktopPreferences = import('./src/electron/core/desktop').DesktopPreferences;
-type DesktopDestination = import('./src/electron/core/desktop').Destination;
+type DesktopPreferences = import('./src/electron/core/desktop.js').DesktopPreferences;
+type DesktopDestination = import('./src/electron/core/desktop.js').Destination;
 
 // ─── IPC payload mapping ──────────────────────────────────────────────────────
 
@@ -194,11 +194,11 @@ type EventPayloadMapping = {
 
 interface Window {
     __MC_DEBUG__?: boolean;
-    electron: import('./src/electron/core/davTypes').DavBridge & {
-        desktop: import('./src/electron/core/desktop').DesktopBridge;
-        mail: import('./src/electron/core/mail').MailBridge;
-        sieve: import('./src/electron/core/sieve').SieveBridge;
-        auth: import('./src/electron/core/auth-contract').AuthBridge;
+    electron: import('./src/electron/core/davTypes.js').DavBridge & {
+        desktop: import('./src/electron/core/desktop.js').DesktopBridge;
+        mail: import('./src/electron/core/mail.js').MailBridge;
+        sieve: import('./src/electron/core/sieve.js').SieveBridge;
+        auth: import('./src/electron/core/auth-contract.js').AuthBridge;
         onNotificationOpen: (listener: (destination: DesktopDestination) => void) => () => void;
         getUserCredentials: () => Promise<PublicCredentials>;
         // IMAP – email

@@ -26,3 +26,27 @@ it('reuses the submission ID after an uncertain delivery and changes it when the
     await waitFor(() => expect(send).toHaveBeenCalledTimes(3));
     expect(send.mock.calls[2][0].submissionId).not.toBe(send.mock.calls[0][0].submissionId);
 });
+
+it('keeps replies bound to their account and forwards threading headers', async () => {
+    const send = vi.fn().mockResolvedValue({ success: true, delivery: 'sent' });
+    vi.stubGlobal('electron', { mail: { send } });
+    const account = { email: 'me@example.test', host: 'mail.example.test' };
+    render(<ComposeEmailComponent onClose={vi.fn()} account={account} seed={{
+        to: 'alex@example.test', cc: 'team@example.test', subject: 'Re: Meeting',
+        inReplyTo: '<parent@example.test>', references: ['<root@example.test>', '<parent@example.test>'],
+    }} />);
+    fireEvent.click(screen.getByRole('button', { name: /Send$/ }));
+    await waitFor(() => expect(send).toHaveBeenCalledWith(expect.objectContaining({
+        account, to: 'alex@example.test', cc: 'team@example.test', subject: 'Re: Meeting',
+        inReplyTo: '<parent@example.test>', references: ['<root@example.test>', '<parent@example.test>'],
+    })));
+});
+
+it('sanitizes forwarded HTML before inserting it into the editor', () => {
+    render(<ComposeEmailComponent onClose={vi.fn()} seed={{
+        subject: 'Fwd: Message', isHtml: true,
+        body: '<p>Quoted text</p><img src="https://tracking.example.test/pixel" onerror="alert(1)"><script>alert(2)</script>',
+    }} />);
+    const editor = document.querySelector('.compose-editor')!;
+    expect(editor.innerHTML).toBe('<p>Quoted text</p>');
+});

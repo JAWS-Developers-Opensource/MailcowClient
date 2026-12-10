@@ -10,7 +10,7 @@ import { trustedHandle } from './utils.js';
 
 type Ticket = { config: Discovered; expires: number };
 
-export function registerAuthHandlers(onChange: () => void): void {
+export function registerAuthHandlers(onChange: () => void): AuthBridge {
     const tickets = new Map<string, Ticket>();
     let active: AbortController | undefined;
 
@@ -98,4 +98,5 @@ export function registerAuthHandlers(onChange: () => void): void {
     trustedHandle('auth:remove', api.remove);
     trustedHandle('auth:logout', api.logout);
     trustedHandle('auth:cancel', api.cancel);
+    return api;
 }
