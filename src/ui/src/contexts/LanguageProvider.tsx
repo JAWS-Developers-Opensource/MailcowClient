@@ -1,6 +1,5 @@
-import { createContext, useCallback, useContext, useState, ReactNode, useEffect } from 'react';
-
-export type Language = 'en' | 'it' | 'de';
+import { useCallback, useState, ReactNode, useEffect } from 'react';
+import { LanguageContext, type Language } from './LanguageContext';
 
 // ── Translation dictionary ────────────────────────────────────────────────────
 
@@ -402,20 +401,6 @@ const desktop: Record<string, [string, string, string]> = {
     'compose.bullets': ['Bulleted list', 'Elenco puntato', 'Aufzählung'],
     'compose.numbered': ['Numbered list', 'Elenco numerato', 'Nummerierte Liste'],
     'compose.signature': ['Insert signature', 'Inserisci firma', 'Signatur einfügen'],
-};
-
-type LanguageContextType = {
-    language: Language;
-    setLanguage: (lang: Language) => void;
-    t: (key: string) => string;
-};
-
-const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
-
-export const useLanguage = (): LanguageContextType => {
-    const ctx = useContext(LanguageContext);
-    if (!ctx) throw new Error('useLanguage must be used within a LanguageProvider');
-    return ctx;
 };
 
 export const LanguageProvider = ({ children }: { children: ReactNode }) => {

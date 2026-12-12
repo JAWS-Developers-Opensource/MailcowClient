@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom/vitest';
-import LanguageProvider from '../src/ui/src/contexts/LanguageContext';
+import LanguageProvider from '../src/ui/src/contexts/LanguageProvider';
 import SieveSettings from '../src/ui/src/pages/Settings/SieveSettings';
 import DesktopPreferencesForm from '../src/ui/src/pages/Settings/DesktopPreferencesForm';
 import { emptyDocument, type SieveBridge, type SieveSnapshot } from '../src/electron/core/sieve';

@@ -1,16 +1,5 @@
-import { createContext, useContext, useState, ReactNode } from 'react';
-import { VarsContextType } from '../types/var.types';
-
-// Context for notifications
-const VarContext = createContext<VarsContextType | undefined>(undefined);
-
-export const useVars = () => {
-    const context = useContext(VarContext);
-    if (!context) {
-        throw new Error('useNotification must be used within a NotificationProvider');
-    }
-    return context;
-};
+import { useState, ReactNode } from 'react';
+import { VarContext } from './VarContext';
 
 // Notification Provider
 interface VarsProviderProps {

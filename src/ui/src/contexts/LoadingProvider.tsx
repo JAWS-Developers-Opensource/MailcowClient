@@ -1,22 +1,8 @@
 // loadingContext.tsx
 
-import { createContext, useContext, useState, ReactNode, useCallback, useRef } from 'react';
+import { useState, ReactNode, useCallback, useRef } from 'react';
 import LoadingScreen from '../components/frame/LoadingScreenComponent';
-
-interface LoadingContextProps {
-    setLoadingStatus: (status: boolean) => void;
-    loading: boolean;
-}
-
-const LoadingContext = createContext<LoadingContextProps | undefined>(undefined);
-
-export const useLoading = () => {
-    const context = useContext(LoadingContext);
-    if (!context) {
-        throw new Error('useLoading must be used within a LoadingProvider');
-    }
-    return context;
-};
+import { LoadingContext } from './LoadingContext';
 
 interface LoadingProviderProps {
     children: ReactNode;
