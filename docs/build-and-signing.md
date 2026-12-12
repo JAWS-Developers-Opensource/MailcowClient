@@ -8,14 +8,14 @@ This document explains how to build **Mailcow Client** for Windows and Linux, an
 
 | Tool | Version | Notes |
 |------|---------|-------|
-| Node.js | ≥ 18 LTS | `node --version` |
-| npm | ≥ 9 | bundled with Node |
+| Node.js | 22 | `node --version` |
+| npm | bundled with Node 22 | `npm --version` |
 | Git | any | for cloning / tagging |
 
 Install dependencies once:
 
 ```bash
-npm install
+npm ci
 ```
 
 ---
@@ -27,10 +27,12 @@ npm install
 Run on a Windows host **or** in a Windows container / GitHub Actions runner:
 
 ```bash
-npm run dist:win
+npm run transpile:electron
+npm run build
+npm exec -- electron-builder --win --x64 --publish never
 ```
 
-Produces files in `release/`:
+Produces files in `dist/`:
 - `Mailcow Client <version>.exe` — standalone portable executable
 - `Mailcow Client <version>.msi` — Windows Installer package
 
@@ -39,16 +41,18 @@ Produces files in `release/`:
 Run on a Linux host:
 
 ```bash
-npm run dist:linux
+npm run transpile:electron
+npm run build
+npm exec -- electron-builder --linux --x64 --publish never
 ```
 
-Produces `release/Mailcow Client-<version>.AppImage`.
+Produces an AppImage in `dist/`.
 
 Make it executable and run it directly — no installation required:
 
 ```bash
-chmod +x "release/Mailcow Client-<version>.AppImage"
-./"release/Mailcow Client-<version>.AppImage"
+chmod +x "dist/Mailcow Client-<version>.AppImage"
+./"dist/Mailcow Client-<version>.AppImage"
 ```
 
 ### macOS (Apple Silicon) — DMG
@@ -56,10 +60,12 @@ chmod +x "release/Mailcow Client-<version>.AppImage"
 Run on a macOS host:
 
 ```bash
-npm run dist:mac
+npm run transpile:electron
+npm run build
+npm exec -- electron-builder --mac --arm64 --publish never
 ```
 
-Produces `release/Mailcow Client-<version>.dmg`.
+Produces a DMG in `dist/`.
 
 ---
 
@@ -146,7 +152,7 @@ AppImage does not use OS-level signatures. For distribution via package reposito
 
 ```bash
 # Sign an AppImage
-gpg --detach-sign --armor "release/Mailcow Client-<version>.AppImage"
+gpg --detach-sign --armor "dist/Mailcow Client-<version>.AppImage"
 ```
 
 Provide the `.asc` signature alongside the AppImage for users to verify.
@@ -169,11 +175,4 @@ Provide the `.asc` signature alongside the AppImage for users to verify.
 
 ## Automated Builds with GitHub Actions
 
-The `.github/workflows/` directory contains CI definitions. To trigger a full release build, push a version tag:
-
-```bash
-git tag v1.0.0
-git push origin v1.0.0
-```
-
-The workflow will build for all platforms, sign (when secrets are configured), and publish the release assets to GitHub Releases — which the in-app update checker queries automatically.
+An authorized maintainer can run **Desktop Build** manually from the Actions tab and choose a platform. It uploads unsigned artifacts and SHA-256 checksums for one day; it does not publish or create a release. Check runner and storage costs before dispatching it. Pushing a tag does not trigger this workflow.

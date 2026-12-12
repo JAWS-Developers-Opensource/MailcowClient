@@ -45,6 +45,8 @@ npm exec -- playwright test --project=preview
 
 On Linux, use `npm exec -- playwright install --with-deps chromium` and run Electron tests with `dbus-run-session -- xvfb-run -a npm exec -- playwright test --project=electron`. On Windows/macOS, install Chromium as above and use `npm exec -- playwright test --project=electron` after compilation and native dependency rebuild: that project also checks a built page without its native bridge. See [CI and previews](docs/ci-and-previews.md) for what these checks do and do not establish.
 
+Pull requests run the configured GitHub Actions checks; the downloadable coverage report visualizes only the selected core modules. A passing check is not a reliability score or a substitute for review. The repository currently has known lint and browser-test failures documented in the CI guide.
+
 1. Discuss broad changes first. Work from current `master` in a fork/feature branch, keeping each change reviewable. Contributor access does not imply write access to this repository.
 2. Add focused tests for new behavior and errors. Use synthetic MIME/ICS/vCard examples, `.test` domains and fictitious identities. Test keyboard operation, names/labels, focus, contrast and zoom when changing UI. Update English, Italian and German text together when applicable.
 3. Describe the change in English, with commands and **actual** outcomes, compatibility implications, risk, and unverified environments. Include fictional-only screenshots/diffs for UI changes; review visual baseline changes yourself.

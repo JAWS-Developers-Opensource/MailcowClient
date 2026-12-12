@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 
@@ -95,5 +96,18 @@ describe('repository automation boundaries', () => {
         const gate = ci.jobs['ci-required'];
         expect(gate?.if).toContain('always()');
         expect([...(gate.needs ?? [])].sort()).toEqual(Object.keys(ci.jobs).filter(id => id !== 'ci-required').sort());
+    });
+
+    it('fails the CI aggregate for failures, cancellations and skipped jobs', () => {
+        const gate = workflows.find(({ name }) => name === 'ci.yml')?.workflow.jobs['ci-required'];
+        const command = gate?.steps?.find(step => step.run?.includes('JOB_RESULTS'))?.run;
+        const script = command?.match(/^node -e '(.+)'$/m)?.[1];
+        expect(script).toBeDefined();
+        if (!script) return;
+        const run = (result: string) => spawnSync(process.execPath, ['-e', script], {
+            env: { ...process.env, JOB_RESULTS: JSON.stringify({ quality: { result } }) },
+        }).status;
+        expect(run('success')).toBe(0);
+        for (const result of ['failure', 'cancelled', 'skipped']) expect(run(result)).not.toBe(0);
     });
 });
