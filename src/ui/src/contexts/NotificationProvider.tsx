@@ -1,14 +1,6 @@
-import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react';
-import { NotificationContextProps } from '../types/notification.types';
+import React, { useCallback, useState, useEffect, useRef, ReactNode } from 'react';
+import { NotificationContext } from './NotificationContext';
 import './NotificationContext.css';
-
-const NotificationContext = createContext<NotificationContextProps | undefined>(undefined);
-
-export const useNotification = () => {
-    const context = useContext(NotificationContext);
-    if (!context) throw new Error('useNotification must be used within a NotificationProvider');
-    return context;
-};
 
 const DURATION = 4500;
 
@@ -23,13 +15,16 @@ type NotifEntry = {
 const NotificationItem: React.FC<{ notif: NotifEntry; onClose: (id: number) => void }> = ({ notif, onClose }) => {
     const [progress, setProgress] = useState(100);
     const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+    const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const startRef = useRef(Date.now());
     const [exiting, setExiting] = useState(false);
 
-    const doClose = () => {
+    const doClose = useCallback(() => {
+        if (closeTimerRef.current !== null) return;
+        if (intervalRef.current !== null) clearInterval(intervalRef.current);
         setExiting(true);
-        setTimeout(() => onClose(notif.id), 280);
-    };
+        closeTimerRef.current = setTimeout(() => onClose(notif.id), 280);
+    }, [notif.id, onClose]);
 
     useEffect(() => {
         startRef.current = Date.now();
@@ -42,8 +37,11 @@ const NotificationItem: React.FC<{ notif: NotifEntry; onClose: (id: number) => v
                 doClose();
             }
         }, 50);
-        return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
-    }, []);
+        return () => {
+            if (intervalRef.current !== null) clearInterval(intervalRef.current);
+            if (closeTimerRef.current !== null) clearTimeout(closeTimerRef.current);
+        };
+    }, [doClose]);
 
     const icon = notif.type === 'success' ? '✓' : notif.type === 'error' ? '✕' : 'ℹ';
 
@@ -66,14 +64,14 @@ const NotificationProvider = ({ children }: { children: ReactNode }) => {
     const [notifications, setNotifications] = useState<NotifEntry[]>([]);
     const counterRef = useRef(0);
 
-    const addNotification = (title: string, message: string, type: 'success' | 'error' | 'info') => {
+    const addNotification = useCallback((title: string, message: string, type: 'success' | 'error' | 'info') => {
         const id = ++counterRef.current;
         setNotifications((prev) => [...prev.slice(-4), { id, title, message, type, createdAt: Date.now() }]);
-    };
+    }, []);
 
-    const removeNotification = (id: number) => {
+    const removeNotification = useCallback((id: number) => {
         setNotifications((prev) => prev.filter((n) => n.id !== id));
-    };
+    }, []);
 
     return (
         <NotificationContext.Provider value={{ addNotification }}>

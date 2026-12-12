@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { ThemeProvider,useTheme } from '../src/ui/src/contexts/ThemeContext';
-import { LanguageProvider,useLanguage } from '../src/ui/src/contexts/LanguageContext';
-import PaneSeparator, { usePaneWidth } from '../src/ui/src/pages/Mail/PaneSeparator';
+import { ThemeProvider } from '../src/ui/src/contexts/ThemeProvider';
+import { useTheme } from '../src/ui/src/contexts/ThemeContext';
+import { LanguageProvider } from '../src/ui/src/contexts/LanguageProvider';
+import { useLanguage } from '../src/ui/src/contexts/LanguageContext';
+import PaneSeparator from '../src/ui/src/pages/Mail/PaneSeparator';
+import { usePaneWidth } from '../src/ui/src/pages/Mail/usePaneWidth';
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 function Preferences() {

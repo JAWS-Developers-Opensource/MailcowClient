@@ -1,38 +1,7 @@
-import React, { createContext, useCallback, useContext, useState } from "react";
+import React, { useCallback, useState } from "react";
 import type { DavCollection } from "../../../../electron/core/davTypes";
+import { PopupContext, type AccountCalendarEntry } from './CalContext';
 type DAVCalendar = DavCollection;
-
-export type AccountCalendarEntry = {
-    accountEmail: string;
-    accountHost: string;
-    accountLabel?: string;
-    calendar: DAVCalendar;
-    visibility: boolean;
-};
-
-type PopupContextType = {
-    popUps: {
-        addEvent: {
-            isPopupOpen: boolean
-            popUpState: (status: "open" | "closed") => void;
-        }
-    },
-    calendars: {
-        setCalendars: (calendars: DAVCalendar[]) => void;
-        setAllAccountCalendars: (results: { accountEmail: string; accountHost: string; accountLabel?: string; calendars: DavCollection[] }[]) => void;
-        setCalendarVisibility: (calendar: DAVCalendar) => void,
-        getCalendars: () => { calendar: DAVCalendar, visibility: boolean }[];
-        getCalendarVisiblity: (calendar: DAVCalendar) => boolean;
-        getCalendarsGroupedByAccount: () => { accountEmail: string; accountHost: string; accountLabel?: string; entries: AccountCalendarEntry[] }[];
-    },
-    updateTriggers: {
-        calendars: boolean
-    };
-    reload: number;
-    refresh: () => void;
-}
-
-const PopupContext = createContext<PopupContextType | undefined>(undefined);
 
 export const CalProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const [isPopupOpen, setPopupOpen] = useState(false);
@@ -128,10 +97,3 @@ export const CalProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
 };
 
-export const useCalContext = () => {
-    const context = useContext(PopupContext);
-    if (!context) {
-        throw new Error("usePopup must be used within a PopupProvider");
-    }
-    return context;
-};

@@ -52,9 +52,11 @@ export function useMailbox(account:MailAccount) {
         finally { if (request === gen.current) { loading.current=false; setBusy(false); } }
     },[email,host,folder,search,clear,refresh]);
     useEffect(() => {
+        const listGeneration = gen;
+        const bodyGeneration = readGen;
         clear(); setMessages([]); setNext(undefined); validity.current=undefined; setActionErr(false);
         void load();
-        return () => { ++gen.current; ++readGen.current; };
+        return () => { ++listGeneration.current; ++bodyGeneration.current; };
     },[load,revision,clear]);
     const read = useCallback(async (target:Selection) => {
         const request=++readGen.current;

@@ -1,47 +1,35 @@
-## Description
-<!-- Briefly describe what this PR does and why. -->
+## Summary
 
-## Related Issue
-<!-- If this PR fixes an issue, link it: "Fixes #123" -->
-Fixes #
+<!-- What changes, and why? Link the relevant issue or discussion if there is one. -->
 
-## Type of Change
-<!-- Check all that apply -->
-- [ ] 🐛 Bug fix (non-breaking change that fixes an issue)
-- [ ] 🚀 New feature (non-breaking change that adds functionality)
-- [ ] 💥 Breaking change (fix or feature that would cause existing functionality to change)
-- [ ] 🔧 Refactor / internal improvement (no functional change)
-- [ ] 📝 Documentation update
+## Changes and impact
 
-## Area(s) Affected
-<!-- Check all that apply -->
-- [ ] Authentication (IMAP / OAuth2)
-- [ ] Email — reading (IMAP)
-- [ ] Email — sending (SMTP)
-- [ ] Email — folders / management
-- [ ] Calendar (CalDAV)
-- [ ] Contacts (CardDAV)
-- [ ] Settings / Mailcow API
-- [ ] Electron main process / IPC
-- [ ] UI / Styling
-- [ ] Build / CI
+<!-- Describe the user-visible and internal changes, including compatibility or migration implications. -->
 
-## Changes Made
-<!-- Bullet-point summary of what changed -->
--
+## Verification
 
-## How to Test
-<!-- Step-by-step instructions to test your changes -->
-1.
-2.
-3.
+<!-- List the commands and manual tests actually run, their results, and any tests not run with reasons. -->
 
-## Screenshots
-<!-- For UI changes, include before/after screenshots -->
+| Check | Result / notes |
+| --- | --- |
+| Automated checks | |
+| Manual testing | |
+| Platforms / environments | |
 
-## Checklist
-- [ ] I have tested this change manually against a real Mailcow instance (or have noted why not)
-- [ ] TypeScript compiles without new errors (`npm run build` / `npm run transpile:electron`)
-- [ ] ESLint passes (`npm run lint`)
-- [ ] No passwords, tokens, or sensitive data are committed
-- [ ] I have updated the README / docs if needed
+## Risk and review notes
+
+<!-- Identify risks, limitations, unverified behavior, and areas needing particular attention. -->
+
+## Screenshots or recordings
+
+<!-- For UI changes, show before/after using fictional data only, or explain why not applicable. -->
+
+## Contributor checklist
+
+- [ ] This PR is focused and its purpose is explained above.
+- [ ] I added or updated relevant tests, or explained why none are needed.
+- [ ] I updated relevant documentation and translations, or explained why they are not needed.
+- [ ] I recorded actual check results and any skipped or failing checks.
+- [ ] I considered accessibility, compatibility, privacy and security where relevant.
+- [ ] I did not include credentials, real mail, personal data or unauthorized third-party content.
+- [ ] I understand that passing checks do not replace independent human review.

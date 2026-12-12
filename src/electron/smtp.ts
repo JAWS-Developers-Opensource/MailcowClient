@@ -46,7 +46,8 @@ export async function sendEmail(params: {
 
         const info = await transporter.sendMail(mailOptions);
         return { success: true, messageId: info.messageId };
-    } catch (error: any) {
-        return { success: false, error: error.message ?? 'Unknown SMTP error' };
+    } catch (error: unknown) {
+        const message = error && typeof error === 'object' && 'message' in error ? error.message : undefined;
+        return { success: false, error: typeof message === 'string' ? message : 'Unknown SMTP error' };
     }
 }

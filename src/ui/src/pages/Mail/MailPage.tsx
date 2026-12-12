@@ -8,7 +8,8 @@ import { FiRefreshCw, FiEdit, FiChevronRight, FiChevronDown, FiMail, FiFolder, F
 import { useAuth } from '../../contexts/AuthContext';
 import { useLocation } from 'react-router-dom';
 import MailSearch from './MailSearch';
-import PaneSeparator, { usePaneWidth } from './PaneSeparator';
+import PaneSeparator from './PaneSeparator';
+import { usePaneWidth } from './usePaneWidth';
 import { useMailbox } from './useMailbox';
 import { threadMessages, messageDate, senderName, humanSize } from '../../components/email/messagePresentation';
 import DesktopDialog from '../../components/frame/DesktopDialog';

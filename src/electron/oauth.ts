@@ -3,6 +3,7 @@ import * as crypto from 'crypto';
 import * as http from 'http';
 import type { IncomingMessage, ServerResponse } from 'http';
 import * as url from 'url';
+import { jsonObject } from './core/auth-net.js';
 
 export type OAuth2Result =
     | { success: true; accessToken: string; refreshToken?: string; email: string; expiresIn?: number }
@@ -140,7 +141,7 @@ export async function startOAuth2Login(params: {
                     body: body.toString(),
                 });
 
-                const tokenData = await tokenRes.json() as Record<string, any>;
+                const tokenData = jsonObject(await tokenRes.text());
 
                 if (tokenData.error) {
                     res.writeHead(200, { 'Content-Type': 'text/html' });
@@ -157,7 +158,7 @@ export async function startOAuth2Login(params: {
                     const profileRes = await fetch(`https://${params.host}/oauth/profile`, {
                         headers: { Authorization: `Bearer ${tokenData.access_token}` },
                     });
-                    const profile = await profileRes.json() as Record<string, any>;
+                    const profile = jsonObject(await profileRes.text());
                     email = String(profile.email ?? profile.username ?? profile.identifier ?? '');
                 } catch {
                     // Fall back to JWT payload (works in Node.js runtime via Buffer global)
@@ -183,12 +184,13 @@ export async function startOAuth2Login(params: {
                     email,
                     expiresIn: typeof tokenData.expires_in === 'number' ? tokenData.expires_in : undefined,
                 });
-            } catch (err: any) {
+            } catch (err: unknown) {
                 res.writeHead(200, { 'Content-Type': 'text/html' });
                 res.end(htmlClose('⚠ An error occurred'));
                 server.close();
                 authWindow?.close();
-                settle({ success: false, error: String(err?.message ?? 'unknown') });
+                const message = err && typeof err === 'object' && 'message' in err ? err.message : undefined;
+                settle({ success: false, error: String(message ?? 'unknown') });
             }
         });
 

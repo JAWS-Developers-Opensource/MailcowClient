@@ -1,20 +1,5 @@
-import { createContext, useCallback, useContext, useLayoutEffect, useState, type ReactNode } from 'react';
-
-export type ThemePreference = 'system' | 'light' | 'dark';
-type ThemeContextType = {
-    theme: 'light' | 'dark';
-    preference: ThemePreference;
-    setPreference: (value: ThemePreference) => void;
-    toggleTheme: () => void;
-};
-
-const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
-
-export function useTheme() {
-    const value = useContext(ThemeContext);
-    if (!value) throw new Error('useTheme requires ThemeProvider');
-    return value;
-}
+import { useCallback, useLayoutEffect, useState, type ReactNode } from 'react';
+import { ThemeContext, type ThemePreference } from './ThemeContext';
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
     const [preference, set] = useState<ThemePreference>(() => {

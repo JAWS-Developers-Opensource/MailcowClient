@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Lint, coverage and builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: sudo apt-get update && sudo apt-get install -y libsecret-1-dev
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Tests and coverage thresholds
+        if: ${{ !cancelled() }}
+        run: npm run test:coverage
+      - name: Build desktop renderer
+        if: ${{ !cancelled() }}
+        run: npm run build
+      - name: Compile Electron
+        if: ${{ !cancelled() }}
+        run: npm run transpile:electron
+      - name: Build fictional preview
+        if: ${{ !cancelled() }}
+        run: npm run build:preview
+      - name: Upload coverage report
+        if: ${{ !cancelled() && hashFiles('coverage/lcov-report/index.html') != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: coverage-report
+          path: coverage/
+          retention-days: 3
+          if-no-files-found: error
+
+  preview:
+    name: Browser and accessibility
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: sudo apt-get update && sudo apt-get install -y libsecret-1-dev
+      - run: npm ci
+      - run: npm exec -- playwright install --with-deps chromium
+      - run: npm exec -- playwright test --project=preview
+      - name: Upload browser failure report
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: browser-failures
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 3
+          if-no-files-found: warn
+
+  dependency-review:
+    name: Dependency review
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: ${{ github.event_name == 'pull_request' }}
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4
+        if: ${{ github.event_name == 'pull_request' }}
+        with:
+          fail-on-severity: high
+          fail-on-scopes: runtime, development, unknown
+
+  ci-required:
+    name: ci-required
+    if: ${{ always() }}
+    needs: [quality, preview, dependency-review]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all CI jobs to succeed
+        env:
+          JOB_RESULTS: ${{ toJSON(needs) }}
+        run: |
+          node -e 'const jobs = JSON.parse(process.env.JOB_RESULTS); for (const [name, job] of Object.entries(jobs)) console.log(`${name}: ${job.result}`); if (!Object.keys(jobs).length || Object.values(jobs).some(job => job.result !== "success")) process.exit(1);'

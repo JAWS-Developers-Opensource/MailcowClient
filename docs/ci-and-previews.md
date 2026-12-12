@@ -1,20 +1,24 @@
 # CI, review reports and fictional browser previews
 
-## Current state versus the acceptance target
+## Automated checks and limits
 
-`tests/workflow-policy.test.ts` checks the automation actually present in `.github/workflows/`. At the time of this change, the legacy **Build and Release** workflow was still present; automatic CI, a manual artifact-only workflow, CodeQL, Scorecard, Dependabot scheduling and a CodeRabbit configuration **were not installed**. The policy test must report this, not silently pass. No Actions run, installer, external review, or deployment is evidenced by these instructions.
+`tests/workflow-policy.test.ts` checks the workflows in `.github/workflows/`. CI runs on pull requests and pushes to `master`; a separate manual Desktop Build produces artifacts without publishing. Dependabot is configured for weekly npm and Actions updates. Configuration alone is not evidence that a hosted run succeeded.
+
+In a local Node 24 run, browser tests failed on fictional message content, dark-mode color contrast and a missing visual baseline. The visual tests lack committed screenshot baselines. These checks can therefore fail until the existing issues are fixed and Linux screenshots are deliberately reviewed and committed; do not treat failures as passing or automatically approve baseline images.
+
+The separate `tests/protected/` suites exercise authentication network boundaries, attachment isolation, calendar/contact handling and untrusted message presentation. They run as part of the coverage suite; run them alone with `npm exec -- vitest run tests/protected`. The directory name does **not** prevent changes. On 2026-12-12, the master ruleset was updated to require code-owner approval and its bypass was removed. The new CODEOWNERS file must first be merged to the base branch and verified on GitHub before that protection applies to these paths. Forks can always change their own copies; administrators may be able to change repository rules.
 
 Run the local baseline with Node 22 and [native prerequisites](../CONTRIBUTING.md). Use a clean checkout, `npm ci`, `npm run lint`, `npm run test:coverage`, `npm run build`, `npm run transpile:electron`, and `npm exec -- electron-builder install-app-deps`. `npm exec -- vitest run tests/workflow-policy.test.ts` isolates the repository-policy checks.
 
-| Intended automatic check | What passing should demonstrate |
+| Configured automatic check | What passing should demonstrate |
 | --- | --- |
 | Linux lint, coverage and compilation | ESLint passes; Vitest completes and enforces the thresholds in `vitest.config.ts`; TypeScript/Vite compile the renderer and Electron compiles separately. Review the actual coverage scope, not a project-wide percentage inferred from a selected module set. No installer is built. |
 | Browser + accessibility | `npm exec -- playwright install --with-deps chromium` on Linux, then `npm exec -- playwright test --project=preview`. Review axe findings and fixture screenshots/diffs; an automated scan isn't full accessibility certification. Never auto-accept changed visual baselines. |
-| Native smoke | Exercise the compiled Electron app with `npm exec -- playwright test --project=electron` on Windows x64, macOS and Linux. Install libsecret development files and Xvfb **before** `npm ci` on Linux; run via `dbus-run-session -- xvfb-run -a ...`. Rebuild keytar for Electron with `electron-builder install-app-deps`. Use isolated fake profiles, not an operator's vault. |
-| Workflow policy and dependencies | Execute actionlint and zizmor against the real workflows, plus the policy tests. Run GitHub dependency review on PRs, failing newly introduced high/critical advisories, including development dependencies. Exceptions should identify a specific advisory, owner, reason and expiry. Never turn scanner failure into success. |
-| Native GitHub security tools | CodeQL for `javascript-typescript` and `actions` on PRs to `master`, default-branch pushes and a scheduled refresh. Use a separate Scorecard run on the trusted default branch/schedule; keep SARIF in Actions/code scanning, no external badge/publication by default. |
+| Workflow policy and dependencies | The unit suite includes workflow policy tests. GitHub dependency review runs on PRs and fails on newly introduced high/critical advisories, including development dependencies. Dependency graph availability must be confirmed by an owner. |
 
-The proposed required check is `ci-required` on every PR, without path filters. It should aggregate **actual** results, failing on failure, cancellation or unexpected skip; dependency review is intentionally PR-only. Verify names and outcomes on GitHub before changing branch rules. Compile on automatic runs; never call a `dist:*` script there. No privileged `pull_request_target`/`workflow_run` execution of contributor code, signing secrets, release token, or deployments in CI.
+Native Electron smoke tests, actionlint, zizmor, CodeQL and Scorecard are **not configured in CI**. Run the native smoke tests separately as described in the contribution guide. CI does not build installers.
+
+The `ci-required` job aggregates the configured CI jobs and fails on failure, cancellation or a skipped job. Dependency review itself is PR-only; its job succeeds without running the review on a push. Verify actual check names and outcomes on GitHub before changing branch rules. No privileged `pull_request_target`/`workflow_run` execution of contributor code, signing secrets, release token, or deployments are configured in CI.
 
 For version updates: review upstream release notes and commits, resolve the release to a full commit SHA (including peeled annotated tags), and pin action references to that SHA with a human-readable tag comment. For example `gh api repos/actions/checkout/commits/v7.0.1 --jq .sha` resolved to `3d3c42e5aac5ba805825da76410c181273ba90b1` on 2026-12-10. Verify a downloaded tool **before** extracting/executing it: the upstream Linux x64 archive SHA-256 for actionlint `v1.7.12` was `8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8`; for zizmor `v1.33.1` it was `3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43`. These are verification examples, not evidence that a scanner ran in CI.
 
@@ -26,13 +30,15 @@ Keep logs/LCOV and failing fixture-only screenshots/trace files small (suggested
 
 Source execution should have only `contents: read` with non-persisted checkout credentials; start workflows with no implicit writes. Grant `security-events: write` only to scanners that upload SARIF. No PR write token for routine summaries. Isolate any manual public provenance job with OIDC/attestation permissions from checkout, npm scripts and unreviewed branches. A public Sigstore entry discloses build identity; this does not sign a Windows or macOS app.
 
-## CodeRabbit: blocked until license and free eligibility are resolved
+## CodeRabbit: optional free PR summaries
 
-[LICENSE.md](../LICENSE.md) contains only a newline. **Do not assume OSS eligibility or install the app on that basis.** [CodeRabbit's plans](https://docs.coderabbit.ai/management/plans) distinguish ordinary Free (including summaries), open-source access (potentially richer, rate-limited PR reviews) and paid/trial plans. Repository visibility alone proves none of the richer entitlements. No installation, account, permission, plan or paid feature was verified.
+[CodeRabbit's plans](https://docs.coderabbit.ai/management/plans) include PR summaries on Free, with rate limits; fuller OSS reviews have separate eligibility and limits. [LICENSE.md](../LICENSE.md) contains only a newline, so **do not assume OSS eligibility**. No installation, account, permission, plan or paid feature was verified.
 
 Owner checklist **only after** resolving rights and confirming no subscription, credit card, metered review or paid overage is needed: approve the GitHub App for this repository only, review permissions and data handling, validate repository settings against the [current configuration reference](https://docs.coderabbit.ai/reference/configuration), and try one synthetic PR. Request English walkthroughs/changed-file summaries, useful sequence diagrams, inline suggestions and **estimated review effort (1–5)**. No automatic approvals, merge, external model keys, premium scans, or paid agents. Keep results advisory. If unavailable, state “AI review not performed” and use human review and deterministic checks. Scorecard's **0–10 repository-practice score** is not a PR safety probability. Neither score certifies code.
 
 ## Browser-only preview: local first; Vercel off
+
+[Vercel Agent Code Review](https://vercel.com/kb/guide/vercel-agent-code-review#pricing) is usage-priced, not a guaranteed free PR analysis. It requires an authorized account and a connected project. It is not enabled here. The downloadable CI coverage HTML report provides a local coverage visualization; it covers only the modules selected in `vitest.config.ts`, not a probability that a PR is safe or ready to merge.
 
 Use the preview build with fictional data, not a live webmail backend:
 
