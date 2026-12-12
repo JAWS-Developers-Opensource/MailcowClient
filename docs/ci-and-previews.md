@@ -6,6 +6,8 @@
 
 The existing lint baseline has four errors in the Electron OAuth and SMTP files. In a local Node 24 run, browser tests also failed on fictional message content, dark-mode color contrast and a missing visual baseline. The visual tests lack committed screenshot baselines. These checks can therefore fail until the existing issues are fixed and Linux screenshots are deliberately reviewed and committed; do not treat failures as passing or automatically approve baseline images.
 
+The separate `tests/protected/` suites exercise authentication network boundaries, attachment isolation, calendar/contact handling and untrusted message presentation. They run as part of the coverage suite; run them alone with `npm exec -- vitest run tests/protected`. The directory name does **not** prevent changes. On 2026-12-12, the master ruleset was updated to require code-owner approval and its bypass was removed. The new CODEOWNERS file must first be merged to the base branch and verified on GitHub before that protection applies to these paths. Forks can always change their own copies; administrators may be able to change repository rules.
+
 Run the local baseline with Node 22 and [native prerequisites](../CONTRIBUTING.md). Use a clean checkout, `npm ci`, `npm run lint`, `npm run test:coverage`, `npm run build`, `npm run transpile:electron`, and `npm exec -- electron-builder install-app-deps`. `npm exec -- vitest run tests/workflow-policy.test.ts` isolates the repository-policy checks.
 
 | Configured automatic check | What passing should demonstrate |
@@ -28,9 +30,9 @@ Keep logs/LCOV and failing fixture-only screenshots/trace files small (suggested
 
 Source execution should have only `contents: read` with non-persisted checkout credentials; start workflows with no implicit writes. Grant `security-events: write` only to scanners that upload SARIF. No PR write token for routine summaries. Isolate any manual public provenance job with OIDC/attestation permissions from checkout, npm scripts and unreviewed branches. A public Sigstore entry discloses build identity; this does not sign a Windows or macOS app.
 
-## CodeRabbit: blocked until license and free eligibility are resolved
+## CodeRabbit: optional free PR summaries
 
-[LICENSE.md](../LICENSE.md) contains only a newline. **Do not assume OSS eligibility or install the app on that basis.** [CodeRabbit's plans](https://docs.coderabbit.ai/management/plans) distinguish ordinary Free (including summaries), open-source access (potentially richer, rate-limited PR reviews) and paid/trial plans. Repository visibility alone proves none of the richer entitlements. No installation, account, permission, plan or paid feature was verified.
+[CodeRabbit's plans](https://docs.coderabbit.ai/management/plans) include PR summaries on Free, with rate limits; fuller OSS reviews have separate eligibility and limits. [LICENSE.md](../LICENSE.md) contains only a newline, so **do not assume OSS eligibility**. No installation, account, permission, plan or paid feature was verified.
 
 Owner checklist **only after** resolving rights and confirming no subscription, credit card, metered review or paid overage is needed: approve the GitHub App for this repository only, review permissions and data handling, validate repository settings against the [current configuration reference](https://docs.coderabbit.ai/reference/configuration), and try one synthetic PR. Request English walkthroughs/changed-file summaries, useful sequence diagrams, inline suggestions and **estimated review effort (1–5)**. No automatic approvals, merge, external model keys, premium scans, or paid agents. Keep results advisory. If unavailable, state “AI review not performed” and use human review and deterministic checks. Scorecard's **0–10 repository-practice score** is not a PR safety probability. Neither score certifies code.
 

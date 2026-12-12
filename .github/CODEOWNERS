@@ -1,0 +1,10 @@
+/.github/ @JAWS-Developers-Opensource/jaws-developers-team
+/tests/ @JAWS-Developers-Opensource/jaws-developers-team
+/package.json @JAWS-Developers-Opensource/jaws-developers-team
+/package-lock.json @JAWS-Developers-Opensource/jaws-developers-team
+/vitest.config.ts @JAWS-Developers-Opensource/jaws-developers-team
+/playwright.config.ts @JAWS-Developers-Opensource/jaws-developers-team
+/eslint.config.js @JAWS-Developers-Opensource/jaws-developers-team
+/vite.config.ts @JAWS-Developers-Opensource/jaws-developers-team
+/tsconfig*.json @JAWS-Developers-Opensource/jaws-developers-team
+/.nvmrc @JAWS-Developers-Opensource/jaws-developers-team

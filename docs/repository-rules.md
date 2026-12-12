@@ -1,6 +1,8 @@
 # Repository governance: owner activation checklist
 
-These are instructions for a repository/organization owner, **not** a report of settings changes. No branches, rules, tags, apps, releases, deployments, subscriptions or permissions were changed here. Do not select a required check until it has actually run under its final name.
+These are instructions for a repository/organization owner. Except for the ruleset update noted below, they are not evidence that settings have been changed. Do not select a required check until it has actually run under its final name.
+
+**Update, 2026-12-12:** The existing master ruleset now requires code-owner approval and its always-on team bypass was removed. The new CODEOWNERS file must be merged to the base branch before its ownership takes effect. Verify parsing and exercise the rule on a PR; the observations below are historical.
 
 ## What was observed (read-only, 2026-12-10)
 
@@ -10,7 +12,7 @@ These are instructions for a repository/organization owner, **not** a report of 
 | Existing branch rules | Active repository ruleset **Master protection**, ID `13717995`, targets `~DEFAULT_BRANCH`. Prevents deletion and non-fast-forward pushes; requires a PR, one approval, dismissal of stale approvals, and resolved conversations. |
 | Gaps in that ruleset | No required status checks, code-owner approval, latest-push approval, or linear-history rule. A team has an always-on bypass. The classic protection endpoint returned HTTP 403 to the inspecting integration. This is **not** proof there are no other effective rules. |
 | Merge settings | Merge commits, squash and rebase enabled; automatic branch deletion and auto-merge disabled. |
-| Reviewers | The repository collaborators API returned `StefanoCeschi`, `ilBiondojs`, and `the-luccone` as individual admins with push permission. These are the owners listed in `.github/CODEOWNERS`; recheck before activation and after membership changes. |
+| Reviewers | The repository collaborators API returned `StefanoCeschi`, `ilBiondojs`, and `the-luccone` as individual admins with push permission. Recheck access after membership changes. |
 | Security/settings visibility | The private vulnerability reporting API returned `enabled: false`. Actions permissions and CodeQL default-setup API reads returned HTTP 403. Billing, overlapping organization controls, actual hosted check results and vendor eligibility were not verified. |
 | License | `LICENSE.md` is one newline, GitHub reports `NOASSERTION`. There is no project-license text to grant redistribution, contribution or OSS-plan rights. Owners must address this separately; a public repository name is not a license. |
 

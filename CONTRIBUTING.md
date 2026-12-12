@@ -47,6 +47,8 @@ On Linux, use `npm exec -- playwright install --with-deps chromium` and run Elec
 
 Pull requests run the configured GitHub Actions checks; the downloadable coverage report visualizes only the selected core modules. A passing check is not a reliability score or a substitute for review. The repository currently has known lint and browser-test failures documented in the CI guide.
 
+Run the focused cross-area regression suites with `npm exec -- vitest run tests/protected`. Their name is not an access control; any protection depends on the repository's actual review rules.
+
 1. Discuss broad changes first. Work from current `master` in a fork/feature branch, keeping each change reviewable. Contributor access does not imply write access to this repository.
 2. Add focused tests for new behavior and errors. Use synthetic MIME/ICS/vCard examples, `.test` domains and fictitious identities. Test keyboard operation, names/labels, focus, contrast and zoom when changing UI. Update English, Italian and German text together when applicable.
 3. Describe the change in English, with commands and **actual** outcomes, compatibility implications, risk, and unverified environments. Include fictional-only screenshots/diffs for UI changes; review visual baseline changes yourself.
