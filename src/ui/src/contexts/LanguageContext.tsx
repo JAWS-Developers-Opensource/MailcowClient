@@ -4,7 +4,7 @@ export type Language = 'en' | 'it' | 'de';
 
 // ── Translation dictionary ────────────────────────────────────────────────────
 
-const translations: Record<Language, Record<string, string>> = {
+export const translations: Record<Language, Record<string, string>> = {
     en: {
         // Navigation
         'nav.mail': 'Mail',

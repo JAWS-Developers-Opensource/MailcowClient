@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
-import { open } from 'node:fs/promises';
+import { open, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { dialog } from 'electron';
 import {
     mailAccountKey, MAX_ATTACHMENT_BYTES, type MailAccount, type MailAttachment,
 } from './core/mail.js';
+import Logger from './helpers/Logger.js';
 
 export interface StoredAttachment {
     metadata: MailAttachment;
@@ -20,8 +21,8 @@ const ATTACHMENT_LIFETIME = 24 * 60 * 60 * 1000;
 
 export function safeAttachmentName(filename: string): string {
     const name = filename.replace(/\\/g, '/').split('/').pop() ?? '';
-    const clean = Array.from(name, character => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127
-        ? '_' : character).join('').replace(/[<>:"|?*]/g, '_')
+    // Format characters include bidi overrides, which can make "gpj.exe" read as "exe.jpg".
+    const clean = name.replace(/\p{Cc}/gu, '_').replace(/\p{Cf}/gu, '').replace(/[<>:"|?*]/g, '_')
         .replace(/[. ]+$/g, '').slice(0, 180);
     return !clean || /^\.+$/.test(clean) || /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(clean)
         ? 'attachment.bin' : clean;
@@ -119,6 +120,17 @@ export async function chooseMailAttachments(account: MailAccount): Promise<{ att
     }
 }
 
+/** Tell Windows the file came from the Internet, so SmartScreen and Office Protected View apply. */
+export async function markFromInternet(filename: string, platform = process.platform): Promise<void> {
+    if (platform !== 'win32') return;
+    try {
+        await writeFile(`${filename}:Zone.Identifier`, '[ZoneTransfer]\r\nZoneId=3\r\n');
+    } catch {
+        // FAT/exFAT and some network drives have no alternate data streams; the save itself succeeded.
+        Logger.warn('The destination does not support the Windows downloaded-file marker.');
+    }
+}
+
 export async function saveMailAttachment(account: MailAccount, id: string): Promise<{ canceled: boolean }> {
     const [attachment] = resolveAttachments(account, [id]);
     const chosen = await dialog.showSaveDialog({
@@ -134,5 +146,6 @@ export async function saveMailAttachment(account: MailAccount, id: string): Prom
     } finally {
         await output.close();
     }
+    await markFromInternet(chosen.filePath);
     return { canceled: false };
 }

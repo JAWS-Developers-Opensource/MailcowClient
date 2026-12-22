@@ -1,7 +1,7 @@
 import { changeEventData, createEventData, expandCalendar, importEventData, parseCalendar, validateRange } from './core/calendar.js';
-import type { AccountRef, DavCollection, DavResource, DavTarget, EventAction, TimeRange } from './core/davTypes.js';
+import type { AccountRef, DavCollection, DavTarget, EventAction, TimeRange } from './core/davTypes.js';
 import { reminderCandidates } from './core/reminders.js';
-import { activeRef, DavSession, resourceRef, savedDavAccounts } from './davTransport.js';
+import { DavSession, savedDavAccounts } from './davTransport.js';
 
 async function expandRange(session: DavSession, collection: DavCollection, range: TimeRange) {
     const objects = await session.objects(collection, range);
@@ -67,16 +67,7 @@ export async function allAccountCalendars() {
     }));
 }
 
-export async function calendarsForActive() { return (await DavSession.open(await activeRef(), 'caldav')).collections; }
-export async function monthObjects(account: AccountRef, calendarUrl: string, month: number, year: number) {
-    if (!Number.isInteger(year) || !Number.isInteger(month) || month < 0 || month > 11 || year < 1 || year > 9999) throw new Error('Invalid calendar month.');
-    const s = await DavSession.open(account, 'caldav');
-    return s.objects(s.collection(calendarUrl), { startMs: +new Date(year, month, 1), endMs: +new Date(year, month + 1, 1) });
-}
 export async function makeCalendar(account: AccountRef, p: { displayName: string; color?: string; description?: string }) {
     const s = await DavSession.open(account, 'caldav');
     await s.makeCalendar(p.displayName, p.color ?? '#486aa8', p.description);
-}
-export function legacyTarget(resource: DavResource) {
-    return { account: resourceRef(resource), collectionUrl: resource.collectionUrl, uid: String(parseCalendar(resource.data).getFirstSubcomponent('vevent')?.getFirstPropertyValue('uid') ?? ''), resource };
 }

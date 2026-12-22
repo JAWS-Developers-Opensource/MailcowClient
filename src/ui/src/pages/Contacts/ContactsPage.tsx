@@ -4,6 +4,7 @@ import type { DavCollection, DavResource } from '../../../../electron/core/davTy
 import { parseVCard } from '../../../../electron/core/vcard';
 import type { Contact } from '../../types/contact.types';
 import { dav, errorText } from '../../components/cal/davUi';
+import { webLink } from '../../helpers/webLink';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useAuth } from '../../contexts/AuthContext';
 import ContactFormComponent from '../../components/contacts/ContactFormComponent';
@@ -205,7 +206,9 @@ const ContactsPage: React.FC = () => {
                                     )}
                                     {contact.website && (
                                         <div className="contact-detail">
-                                            🌐 <a href={contact.website} target="_blank" rel="noreferrer" className="contact-link">{contact.website}</a>
+                                            🌐 {webLink(contact.website)
+                                                ? <a href={webLink(contact.website)} target="_blank" rel="noopener noreferrer" className="contact-link">{contact.website}</a>
+                                                : contact.website}
                                         </div>
                                     )}
                                     {contact.notes && <div className="contact-detail contact-detail--notes">📝 {contact.notes}</div>}

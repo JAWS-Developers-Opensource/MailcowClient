@@ -1,8 +1,16 @@
 {
     "appId": "com.jawsdevelopers.mailcowclient",
-    "files": ["dist-electron", "dist-react"],
+    "files": [
+        "dist-electron",
+        "dist-react"
+    ],
     "productName": "Mailcow Client",
-    "extraResources": [{ "from": "desktopIcon.png", "to": "tray.png" }],
+    "extraResources": [
+        {
+            "from": "desktopIcon.png",
+            "to": "tray.png"
+        }
+    ],
     "icon": "./desktopIcon.png",
     "publish": [
         {
@@ -12,13 +20,28 @@
         }
     ],
     "mac": {
-        "target": "dmg"
+        "target": "dmg",
+        "extendInfo": {
+            "LSFileQuarantineEnabled": true
+        }
     },
     "linux": {
         "target": "AppImage",
         "category": "Utility"
     },
     "win": {
-        "target": ["portable", "msi"]
+        "target": [
+            "portable",
+            "msi"
+        ]
+    },
+    "electronFuses": {
+        "runAsNode": false,
+        "enableCookieEncryption": true,
+        "enableNodeOptionsEnvironmentVariable": false,
+        "enableNodeCliInspectArguments": false,
+        "enableEmbeddedAsarIntegrityValidation": true,
+        "onlyLoadAppFromAsar": true,
+        "resetAdHocDarwinSignature": true
     }
 }

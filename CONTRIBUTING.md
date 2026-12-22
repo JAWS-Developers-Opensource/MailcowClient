@@ -33,15 +33,24 @@ Use an authorized Mailcow test deployment only for **separate** manual acceptanc
 
 ## Checks and review
 
+Every commit you push and every pull request runs [these checks](docs/ci-and-previews.md) automatically. Run them first locally:
+
 ```shell
-npm run lint
-npm run test:coverage
+npm run verify            # lint, types, unit tests with coverage thresholds
+npm run audit:deps
 npm run build
 npm run transpile:electron
-npm run build:preview
 npm exec -- playwright install chromium
-npm exec -- playwright test --project=preview
+npm run test:preview
+npm run test:electron
 ```
+
+**Security rules a change must keep.** Tests and lint rules enforce most of them; ask in review rather than disabling one.
+
+- The renderer has no Node.js access. New native features go through a narrow function in `preload.cts` and a handler registered with `trustedHandle()`, which validates its input.
+- Mail, invitations, contacts, file names and server responses are hostile input. HTML is sanitized and shown only in the sandboxed reader frame.
+- TLS verification is never optional, and credentials are only sent to the origin the user approved.
+- Links leave the app only through `externalUrl()`.
 
 On Linux, use `npm exec -- playwright install --with-deps chromium` and run Electron tests with `dbus-run-session -- xvfb-run -a npm exec -- playwright test --project=electron`. On Windows/macOS, install Chromium as above and use `npm exec -- playwright test --project=electron` after compilation and native dependency rebuild: that project also checks a built page without its native bridge. See [CI and previews](docs/ci-and-previews.md) for what these checks do and do not establish.
 
