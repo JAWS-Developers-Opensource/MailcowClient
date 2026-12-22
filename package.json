@@ -61,7 +61,7 @@
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
     "eslint": "^9.17.0",
-    "eslint-plugin-react-hooks": "^5.0.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^15.14.0",
     "js-yaml": "^4.3.3",
