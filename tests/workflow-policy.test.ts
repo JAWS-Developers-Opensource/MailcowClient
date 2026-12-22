@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 type EventSpec = string | string[] | Record<string, unknown>;
 type Step = { uses?: string; run?: string; with?: Record<string, unknown> };
-type Job = { uses?: string; steps?: Step[]; permissions?: Record<string, string>; needs?: string[]; if?: string };
+type Job = { uses?: string; steps?: Step[]; permissions?: Record<string, string>; needs?: string | string[]; if?: string; name?: string; environment?: string };
 type Workflow = { on: EventSpec; permissions?: Record<string, string>; jobs: Record<string, Job> };
 
 const directory = new URL('../.github/workflows/', import.meta.url);
@@ -94,6 +94,25 @@ describe('repository automation boundaries', () => {
         for (const filter of ['paths', 'paths-ignore', 'branches-ignore']) expect(pr).not.toHaveProperty(filter);
         const gate = ci.jobs['ci-required'];
         expect(gate?.if).toContain('always()');
-        expect([...(gate.needs ?? [])].sort()).toEqual(Object.keys(ci.jobs).filter(id => id !== 'ci-required').sort());
+        expect([gate.needs ?? []].flat().sort()).toEqual(Object.keys(ci.jobs).filter(id => id !== 'ci-required').sort());
+    });
+
+    it('starts the full tests only after the essential checks pass and a maintainer approves', () => {
+        const jobs = workflows.find(({ name }) => name === 'ci.yml')!.workflow.jobs;
+        const essential = ['dependencies', 'quality', 'repository'];
+        for (const id of essential) expect(jobs[id].needs, id).toBeUndefined();
+        expect([jobs.approval.needs ?? []].flat().sort()).toEqual(essential);
+        expect(jobs.approval.environment).toContain("github.event_name == 'pull_request' && 'full-tests'");
+        // A job-level "if" could start a job although the checks it needs failed.
+        for (const id of Object.keys(jobs).filter(id => ![...essential, 'ci-required'].includes(id))) {
+            expect(jobs[id].if, id).toBeUndefined();
+            if (id !== 'approval') expect([jobs[id].needs ?? []].flat(), id).toContain('approval');
+        }
+    });
+
+    it('names every check "Area - Topic - Detail"', () => {
+        for (const { name, workflow } of workflows) {
+            for (const [id, job] of Object.entries(workflow.jobs)) expect(job.name, `${name}/${id}`).toMatch(/^[^-]+ - [^-]+ - [^-]+$/);
+        }
     });
 });

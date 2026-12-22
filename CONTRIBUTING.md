@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for helping improve this unofficial Mailcow client. Reports about usability, tests, translations and documentation are welcome alongside code changes. Use English for issues, commits, pull requests, code comments and review summaries. For security concerns, use [private reporting guidance](SECURITY.md), not a public issue.
+Thank you for helping improve this unofficial Mailcow client. Reports about usability, tests, translations and documentation are welcome alongside code changes. Follow the [code of conduct](CODE_OF_CONDUCT.md). Use English for issues, commits, pull requests, code comments and review summaries. For security concerns, use [private reporting guidance](SECURITY.md), not a public issue.
 
 **License decision outstanding:** [LICENSE.md](LICENSE.md) contains only a newline; it specifies no project license or contribution terms. Public visibility and GitHub's fork/PR mechanism do not establish an open-source license. Maintainers must clarify rights before accepting or redistributing contributions. Do not copy third-party code or send material you cannot authorize; ask maintainers about proposed substantial contributions first.
 
@@ -33,7 +33,7 @@ Use an authorized Mailcow test deployment only for **separate** manual acceptanc
 
 ## Checks and review
 
-Every commit you push and every pull request runs [these checks](docs/ci-and-previews.md) automatically. Run them first locally:
+Every pull request runs the essential [checks](docs/ci-and-previews.md) automatically: lint, types, unit tests and security. Once they pass, a maintainer approves the full tests on Linux, Windows and macOS, so a check that is waiting for approval is normal. Run them first locally:
 
 ```shell
 npm run verify            # lint, types, unit tests with coverage thresholds
