@@ -11,4 +11,5 @@
 /electron-builder.json         @StefanoCeschi @ilBiondojs @the-luccone
 /package.json                  @StefanoCeschi @ilBiondojs @the-luccone
 /package-lock.json             @StefanoCeschi @ilBiondojs @the-luccone
-/tests/workflow*.test.ts       @StefanoCeschi @ilBiondojs @the-luccone
+/eslint.config.js              @StefanoCeschi @ilBiondojs @the-luccone
+/tests/*policy.test.ts         @StefanoCeschi @ilBiondojs @the-luccone

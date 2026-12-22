@@ -8,4 +8,4 @@ Please do **not** put a vulnerability, real mailbox data, tokens, app passwords,
 
 If a credential may have been exposed, revoke/rotate it with your Mailcow administrator or service provider immediately. Removing it from a screenshot or Git history does not invalidate it.
 
-This is a development project. There is no published supported-version window, security audit, or response-time guarantee. Owners should enable free private reporting and verify the private contact path before wider distribution; see [repository settings](docs/repository-rules.md).
+This is a development project. There is no published supported-version window, independent security audit, or response-time guarantee. Automated checks on every commit are described in [CI and previews](docs/ci-and-previews.md). Owners should enable free private reporting and verify the private contact path before wider distribution; see [repository settings](docs/repository-rules.md).

@@ -50,19 +50,5 @@ export function createDemoBridge(): Window['electron'] {
             return { updateAvailable: false, currentVersion: 'demo', latestVersion: 'demo', releaseUrl: '', releaseName: '', releaseNotes: '' }
         },
         async getAppVersion() { return 'demo' },
-        async getUserCredentials() { return { email: demoAccount.email, host: demoAccount.host } },
-        getAccounts: auth.accounts,
-        async switchAccount(request) {
-            if (request.email !== demoAccount.email || request.host !== demoAccount.host) return unavailable()
-        },
-        removeAccount: unavailable,
-        // Legacy transport entry points are not a route to the network.
-        imapFetchFolders: unavailable, imapFetchEmails: unavailable, imapFetchEmailBody: unavailable,
-        imapDeleteEmail: unavailable, imapMoveEmail: unavailable, imapMarkEmailSeen: unavailable,
-        smtpSendEmail: unavailable, calCreateConn: unavailable,
-        calGetCalendars: async () => (await dav.calGetAllAccountCalendars()).flatMap(item => item.calendars),
-        calQueryCalendar: unavailable, calCreateEvent: unavailable, calUpdateEvent: unavailable,
-        calDeleteEvent: unavailable, calCreateCalendar: unavailable, calQueryCalendarForAccount: unavailable,
-        calCreateEventForAccount: unavailable, cardCreateConn: unavailable, cardFetchAddressBooks: dav.davAddressBooks,
     }
 }

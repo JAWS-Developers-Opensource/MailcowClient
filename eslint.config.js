@@ -25,4 +25,31 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // Security guard rails. If a rule blocks a change, discuss it in review instead of disabling it.
+    files: ['src/**/*.{ts,tsx,cts}'],
+    languageOptions: { parser: tseslint.parser },
+    rules: {
+      'no-eval': 'error',
+      'no-implied-eval': 'error',
+      'no-new-func': 'error',
+      'no-script-url': 'error',
+      'no-restricted-syntax': ['error',
+        { selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']", message: 'Render text, or sanitized mail in the sandboxed reader frame.' },
+        { selector: "AssignmentExpression[left.property.name=/^(inner|outer)HTML$/]", message: 'Only sanitized HTML may reach the DOM; see formattedHtml().' },
+        { selector: "CallExpression[callee.property.name='insertAdjacentHTML']", message: 'Only sanitized HTML may reach the DOM; see formattedHtml().' },
+        { selector: "Property[key.name='rejectUnauthorized'][value.value!=true]", message: 'TLS certificates must always be verified.' },
+        { selector: "Property[key.name=/^(nodeIntegration|webviewTag|allowRunningInsecureContent)$/][value.value!=false]", message: 'Keep the renderer isolated from Node.js.' },
+        { selector: "Property[key.name=/^(contextIsolation|sandbox|webSecurity)$/][value.value!=true]", message: 'Keep the renderer isolated from Node.js.' },
+        { selector: "MemberExpression[object.name='Math'][property.name='random']", message: 'Use crypto.randomUUID() for identifiers.' },
+      ],
+    },
+  },
+  {
+    files: ['src/electron/**/*.ts'],
+    ignores: ['src/electron/utils.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { paths: [{ name: 'electron', importNames: ['ipcMain'], message: 'Register IPC with trustedHandle(), which checks the sender.' }] }],
+    },
+  },
 )

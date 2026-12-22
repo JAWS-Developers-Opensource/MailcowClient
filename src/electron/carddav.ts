@@ -1,19 +1,9 @@
 import type { DAVAddressBook, DAVVCard } from 'tsdav';
-import { DavSession, activeRef, resourceRef, savedDavAccounts } from './davTransport.js';
+import { DavSession, resourceRef, savedDavAccounts } from './davTransport.js';
 import type { DavCollection, DavResource, DavTarget } from './core/davTypes.js';
 import { contactDuplicate, parseVCard, saveVCard, withContactUid } from './core/vcard.js';
 
-// ─── Connection ───────────────────────────────────────────────────────────────
-
-export const createCardDavConn = async () => {
-    await DavSession.open(await activeRef(), 'carddav');
-};
-
 // ─── Address books ────────────────────────────────────────────────────────────
-
-export const fetchAddressBooks = async (): Promise<DAVAddressBook[]> => {
-    return (await DavSession.open(await activeRef(), 'carddav')).collections;
-};
 
 export const davAddressBooks = async (): Promise<DavCollection[]> => {
     const accounts = (await savedDavAccounts()).filter(a => a.verified?.carddav);

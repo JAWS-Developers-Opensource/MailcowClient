@@ -1,5 +1,7 @@
 # Configuring OAuth2 on Mailcow for use with Mailcow Client
 
+> **Out of date.** The current app has no *OAuth2 (SSO)* tab and never accepts a client secret. Sign in with a Mailcow **app password**. The steps below are kept as background for administrators until this guide is rewritten.
+
 This guide explains how to set up an OAuth2 application on your Mailcow server so that you can use the **OAuth2 / SSO login** feature in Mailcow Client. Using OAuth2 is the recommended way to log in when your account has Multi-Factor Authentication (MFA/2FA) enabled.
 
 ---

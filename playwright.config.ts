@@ -13,13 +13,12 @@ export default defineConfig({
     use: {
         baseURL: origin, locale: 'en-US', timezoneId: 'UTC', colorScheme: 'light', reducedMotion: 'reduce',
         screenshot: 'only-on-failure', trace: 'retain-on-failure', viewport: { width: 1280, height: 800 },
-        serviceWorkers: 'block',
         launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined },
     },
     expect: { toHaveScreenshot: { animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.015 } },
     projects: [
         { name: 'preview', testMatch: '**/preview.spec.ts' },
-        { name: 'electron', testMatch: '**/electron.spec.ts' },
+        { name: 'electron', testMatch: '**/electron*.spec.ts' },
     ],
     webServer: electronOnly ? undefined : {
         command: 'npm run build:preview && npm exec -- vite preview --mode preview --host 127.0.0.1 --port 4174 --strictPort',

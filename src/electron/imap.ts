@@ -108,33 +108,6 @@ export function closeConnection(account?: { email: string; host: string }): void
     clearMailAttachments(account);
 }
 
-export class ImapManager {
-    constructor(credentials: MailCredentials) { void credentials; }
-
-    static async checkAuthCredentials(params: MailCredentials): Promise<ImapLogin> {
-        const client = createClient(params);
-        // ImapFlow may emit the same connection error it rejects with.
-        let emittedError: Error | undefined;
-        client.on('error', (error: Error) => { emittedError = error; });
-        try {
-            await client.connect();
-            const lock = await client.getMailboxLock('INBOX');
-            lock.release();
-            await client.logout();
-            return { status: 'success' };
-        } catch (cause) {
-            const error = cause as { code?: string; authenticationFailed?: boolean; responseText?: string; message?: string };
-            if (error.code === 'ENOTFOUND') return { status: 'host-not-found' };
-            if (error.authenticationFailed || /authenti/i.test(error.responseText ?? error.message ?? '')) {
-                return { status: 'credentials' };
-            }
-            return { status: 'unkonw', info: error.code ?? error.message ?? emittedError?.message ?? 'IMAP connection failed' };
-        } finally {
-            client.close();
-        }
-    }
-}
-
 const roles: Record<string, FolderRole> = {
     '\\Inbox': 'inbox', '\\Sent': 'sent', '\\Drafts': 'drafts',
     '\\Trash': 'trash', '\\Archive': 'archive', '\\Junk': 'junk',
@@ -255,28 +228,6 @@ export async function listEmails(credentials: MailCredentials, params: MailListR
     }
 }
 
-/** Legacy offset pagination fetches only the requested sequence range, not ALL headers. */
-export async function fetchEmails(params: MailCredentials & {
-    folder: string; page: number; limit: number;
-}): Promise<MailListResult> {
-    try {
-        if (!Number.isInteger(params.page) || params.page < 0 || !Number.isInteger(params.limit)
-            || params.limit < 1 || params.limit > 100) throw new Error('Invalid page or page size');
-        return await withMailbox(params, params.folder, async client => {
-            const state = mailboxState(client);
-            const upper = state.exists - params.page * params.limit;
-            const lower = Math.max(1, upper - params.limit + 1);
-            return {
-                success: true,
-                emails: upper >= 1 ? await fetchSummaries(client, `${lower}:${upper}`, params.folder, false) : [],
-                hasMore: lower > 1, total: state.exists, uidValidity: state.uidValidity,
-            };
-        });
-    } catch (error) {
-        return { success: false, emails: [], hasMore: false, total: 0, error: mailError(error) };
-    }
-}
-
 export async function fetchEmailBody(params: MailCredentials & {
     folder: string; uid: number; uidValidity?: string;
 }): Promise<MailBody> {
@@ -359,18 +310,6 @@ export async function trashMessages(credentials: MailCredentials, params: Messag
         if (!client.capabilities.has('UIDPLUS')) throw new Error('The server cannot safely delete selected messages');
         if (!await client.messageDelete(params.uids, { uid: true })) throw new Error('The server did not delete the messages');
     }, params.uidValidity);
-}
-
-export async function deleteEmail(params: MailCredentials & { folder: string; uid: number }): Promise<void> {
-    return trashMessages(params, { folder: params.folder, uids: [params.uid] });
-}
-
-export async function moveEmail(params: MailCredentials & { folder: string; uid: number; toFolder: string }): Promise<void> {
-    return moveMessages(params, { folder: params.folder, uids: [params.uid], toFolder: params.toFolder });
-}
-
-export async function markEmailSeen(params: MailCredentials & { folder: string; uid: number; seen: boolean }): Promise<void> {
-    return setMessageFlag(params, { folder: params.folder, uids: [params.uid], flag: 'seen', value: params.seen });
 }
 
 export async function saveSentCopy(credentials: MailCredentials, source: Buffer, messageId: string): Promise<'saved' | 'already-present'> {

@@ -1,5 +1,5 @@
 import { davRequest } from 'tsdav';
-import { getAccountsWithCredentials, getAccountCredentials, getCredentials } from './storage.js';
+import { getAccountsWithCredentials, getAccountCredentials } from './storage.js';
 import { keyFor } from './core/auth-net.js';
 import type { AccountRef, DavCollection, DavResource, TimeRange } from './core/davTypes.js';
 import { condition, davUrl, objectUrl, privileges, requireSuccess, sameAccount } from './core/davPolicy.js';
@@ -18,12 +18,6 @@ const options = () => ({ redirect: 'error' as const, signal: AbortSignal.timeout
 export async function savedDavAccounts(): Promise<Credentials[]> {
     const accounts: Credentials[] = await getAccountsWithCredentials();
     return accounts;
-}
-
-export async function activeRef(): Promise<AccountRef> {
-    const { email, host } = await getCredentials();
-    if (!email || !host) throw new Error('Sign in to an account first.');
-    return { email, host };
 }
 
 export function resourceRef(resource: { accountEmail?: string; accountHost?: string }) {
