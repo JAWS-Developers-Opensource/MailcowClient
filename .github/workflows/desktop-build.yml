@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   select:
-    name: Select platforms
+    name: Installer - Platform - Select
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -31,9 +31,9 @@ jobs:
         run: |
           node <<'NODE'
           const targets = {
-            windows: { platform: 'windows', runner: 'windows-latest', os: 'win', arch: 'x64', files: '*.exe,*.msi' },
-            linux: { platform: 'linux', runner: 'ubuntu-latest', os: 'linux', arch: 'x64', files: '*.AppImage' },
-            macos: { platform: 'macos', runner: 'macos-latest', os: 'mac', arch: 'arm64', files: '*.dmg' },
+            windows: { platform: 'windows', label: 'Windows', runner: 'windows-latest', os: 'win', arch: 'x64', files: '*.exe,*.msi' },
+            linux: { platform: 'linux', label: 'Linux', runner: 'ubuntu-latest', os: 'linux', arch: 'x64', files: '*.AppImage' },
+            macos: { platform: 'macos', label: 'macOS', runner: 'macos-latest', os: 'mac', arch: 'arm64', files: '*.dmg' },
           };
           if (process.env.PLATFORM !== 'all' && !Object.hasOwn(targets, process.env.PLATFORM)) process.exit(1);
           const include = process.env.PLATFORM === 'all' ? Object.values(targets) : [targets[process.env.PLATFORM]];
@@ -41,7 +41,7 @@ jobs:
           NODE
 
   build:
-    name: Package (${{ matrix.platform }})
+    name: Installer - Build - ${{ matrix.label }}
     needs: select
     timeout-minutes: 45
     strategy:

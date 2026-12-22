@@ -2,22 +2,35 @@
 
 ## What runs automatically
 
-`.github/workflows/ci.yml` runs for **every commit pushed to any branch** and for every pull request, forks included. `codeql.yml` runs for pull requests to `master`, pushes to `master` and weekly. Contributor code gets a read-only token and no secrets.
+`.github/workflows/ci.yml` runs for every pull request, forks included, and for every push to `master`. Pushing a branch without a pull request starts nothing. Contributor code gets a read-only token and no secrets.
 
-| CI job | What passing demonstrates |
+**1. Essential checks** start by themselves:
+
+| Check | What passing demonstrates |
 | --- | --- |
-| Lint, types, coverage and builds | ESLint passes, including the security rules in `eslint.config.js`; both TypeScript projects type-check; Vitest meets the thresholds in `vitest.config.ts`, which measure `src/electron/` (the renderer is tested, but not measured); renderer, Electron and preview compile. No installer is built. |
-| Unit and real app | On Linux, Windows and macOS: all Vitest tests, then the compiled Electron app is started and driven by Playwright. `tests/e2e/electron-security.spec.ts` checks isolation, content security policy, navigation, permissions and rejected IPC in the running app. |
-| Browser and accessibility | The fictional preview in Chromium, with axe and screenshot comparison. An automated scan isn't full accessibility certification. Never auto-accept changed baselines. |
-| Dependency vulnerabilities | `npm audit` reports nothing for shipped packages and nothing high or critical for tooling; registry signatures verify; on pull requests, GitHub reviews the changed dependencies. A new advisory can turn this red without a code change: update the package, don't silence the check. |
-| Workflows and leaked secrets | gitleaks over the whole Git history, actionlint, and zizmor. |
-| `ci-required` | Fails unless every job above succeeded. This is the one check to require in the branch rules. |
+| Code - Quality - Check | ESLint passes, including the security rules in `eslint.config.js`; both TypeScript projects type-check; Vitest meets the thresholds in `vitest.config.ts`, which measure `src/electron/` (the renderer is tested, but not measured). |
+| Code - Security - Check | gitleaks over the whole Git history, actionlint, and zizmor. |
+| Dependencies - Security - Check | `npm audit` reports nothing for shipped packages and nothing high or critical for tooling; registry signatures verify; on pull requests, GitHub reviews the changed dependencies. A new advisory can turn this red without a code change: update the package, don't silence the check. |
+| Code - Security - TypeScript / Workflows | CodeQL, in `codeql.yml`: pull requests to `master`, pushes to `master` and weekly. Its result doesn't hold back the full tests. |
+
+**2. Full Tests - Maintainer - Approval** is reached only if the first three pass. On a pull request it waits for a maintainer: open the run, then **Review deployments → full-tests → Approve and deploy** (nothing is deployed). Each new push needs a new approval, so approve when the change is ready. This needs the `full-tests` environment described in [repository settings](repository-rules.md); without its reviewers, the full tests start unapproved. After a merge to `master` they always start by themselves.
+
+**3. Full tests** never start if an essential check failed:
+
+| Check | What passing demonstrates |
+| --- | --- |
+| App - Desktop - Linux / Windows / macOS | The renderer and Electron compile, unit tests pass on each system (Linux runs them in step 1), and Playwright drives the real app. `tests/e2e/electron-security.spec.ts` checks isolation, content security policy, navigation, permissions and rejected IPC in the running app. No installer is built. |
+| App - Browser - Check | The fictional preview builds and runs in Chromium, with axe and screenshot comparison. An automated scan isn't full accessibility certification. Never auto-accept changed baselines. |
+
+**CI - Required - Check** fails unless every `ci.yml` job above succeeded, and stays pending until the full tests are approved. This is the one check to require in the branch rules.
+
+The approval saves runner time; it is not a security boundary, because a pull request can edit the workflow it runs. Fork safety comes from the read-only token, the absence of secrets, and GitHub's own approval for outside contributors.
 
 Run the main checks locally with `npm run verify`, `npm run audit:deps`, `npm run test:preview` and, after `npm run transpile:electron && npm run build`, `npm run test:electron`. See [the prerequisites](../CONTRIBUTING.md).
 
 Screenshot baselines are Linux-only. After an intended visual change run `npm run test:preview -- --update-snapshots` on Linux and review the images in the pull request.
 
-Installers are only built by the manual **Desktop Build** workflow, which never publishes. `tests/workflow-policy.test.ts` enforces these boundaries: no packaging from pushes, tags or pull requests, no release publication, no write access to contents, actions pinned to full commits, no `pull_request_target`/`workflow_run`, and an aggregate that includes every CI job. OpenSSF Scorecard and CodeRabbit are not installed.
+Installers are only built by the manual **Desktop Build** workflow, which never publishes. `tests/workflow-policy.test.ts` enforces these boundaries: no packaging from pushes, tags or pull requests, no release publication, no write access to contents, actions pinned to full commits, no `pull_request_target`/`workflow_run`, an aggregate that includes every CI job, full tests only after the essential checks and approval, and check names of the form `Area - Topic - Detail`. OpenSSF Scorecard and CodeRabbit are not installed.
 
 For version updates: review upstream release notes and commits, resolve the release to a full commit SHA (including peeled annotated tags), and pin action references to that SHA with a human-readable tag comment. For example `gh api repos/actions/checkout/commits/v7.0.1 --jq .sha` resolved to `3d3c42e5aac5ba805825da76410c181273ba90b1` on 2026-12-10. Dependabot proposes these updates weekly. actionlint and gitleaks are pinned by version and verified by Go's checksum database; update their versions, and zizmor's, by hand in `ci.yml`.
 

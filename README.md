@@ -21,7 +21,7 @@ The desktop update check reads published GitHub Releases. A workflow artifact is
 
 ## Project information
 
-- [Contribution guide](CONTRIBUTING.md) and [private security reporting](SECURITY.md)
+- [Contribution guide](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md) and [private security reporting](SECURITY.md)
 - [Repository rules and owner setup](docs/repository-rules.md)
 - [Release notes and verification limits](RELEASE_NOTES.md)
 

@@ -41,7 +41,7 @@ Fixes #
 
 ## Checklist
 - [ ] I have tested this change manually against a real Mailcow instance (or have noted why not)
-- [ ] TypeScript compiles without new errors (`npm run build` / `npm run transpile:electron`)
-- [ ] ESLint passes (`npm run lint`)
+- [ ] Lint, types and unit tests pass (`npm run verify`)
+- [ ] The app compiles (`npm run build` and `npm run transpile:electron`)
 - [ ] No passwords, tokens, or sensitive data are committed
 - [ ] I have updated the README / docs if needed
