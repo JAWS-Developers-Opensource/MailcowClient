@@ -15,7 +15,7 @@ export default defineConfig({
         screenshot: 'only-on-failure', trace: 'retain-on-failure', viewport: { width: 1280, height: 800 },
         launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined },
     },
-    expect: { toHaveScreenshot: { animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.015 } },
+    expect: { toHaveScreenshot: { stylePath: './tests/e2e/screenshot.css', animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.015 } },
     projects: [
         { name: 'preview', testMatch: '**/preview.spec.ts' },
         { name: 'electron', testMatch: '**/electron*.spec.ts' },

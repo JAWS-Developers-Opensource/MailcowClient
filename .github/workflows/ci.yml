@@ -148,7 +148,7 @@ jobs:
       - name: No known vulnerability in shipped packages, none high or critical in tooling
         run: npm run audit:deps
       - name: Registry signatures
-        run: npm ci --ignore-scripts && npm audit signatures
+        run: npm ci --ignore-scripts && npm exec --yes --package=npm@11.21.3 -- npm audit signatures
       - name: Review dependencies changed by this pull request
         if: ${{ github.event_name == 'pull_request' }}
         uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1

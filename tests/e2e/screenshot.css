@@ -1,0 +1,3 @@
+/* The app uses each system's own font. Screenshots need one that is the same on every Linux machine;
+   `playwright install --with-deps` installs it. */
+* { font-family: 'Liberation Sans' !important; }
