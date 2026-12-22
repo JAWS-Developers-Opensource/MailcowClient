@@ -1,4 +1,3 @@
-.update-modal { width:440px; }
-.update-body { padding:12px 20px 20px; }
-.update-body summary { margin:12px 0; }
-.update-body pre { max-height:40vh; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
+.update-modal { width: 460px; }
+.update-body summary { font-weight: 600; }
+.update-body pre { max-height: 40vh; overflow: auto; padding: 12px; border-radius: var(--r-control); background: var(--surface-2); white-space: pre-wrap; overflow-wrap: anywhere; }

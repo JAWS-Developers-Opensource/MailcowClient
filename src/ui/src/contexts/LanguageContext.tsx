@@ -352,6 +352,7 @@ const desktop: Record<string, [string, string, string]> = {
     'mail.reader': ['Reading pane', 'Riquadro di lettura', 'Lesebereich'],
     'mail.readerHint': ['Choose a message from the list to see it here.', 'Scegli un messaggio dall’elenco per visualizzarlo qui.', 'Wählen Sie eine Nachricht aus der Liste aus.'],
     'mail.messagesLabel': ['Message list', 'Elenco messaggi', 'Nachrichtenliste'],
+    'mail.actions': ['Message actions', 'Azioni messaggio', 'Nachrichtenaktionen'],
     'mail.back': ['Back to messages', 'Torna ai messaggi', 'Zur Nachrichtenliste'],
     'mail.foldersWidth': ['Folder pane width', 'Larghezza cartelle', 'Breite der Ordnerliste'],
     'mail.listWidth': ['Message list width', 'Larghezza elenco', 'Breite der Nachrichtenliste'],

@@ -1,3 +1,4 @@
+import '@fontsource-variable/instrument-sans/index.css'
 import './App.css'
 import { HashRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { AuthProvider, RequireAuth, useAuth } from './src/contexts/AuthContext'

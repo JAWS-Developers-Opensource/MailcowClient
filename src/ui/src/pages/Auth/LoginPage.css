@@ -1,43 +1,33 @@
-.mc-onboard {
-    box-sizing: border-box;
-    height: 100dvh;
-    overflow: auto;
-    display: grid;
-    justify-items: center;
-    align-items: safe center;
-    padding: clamp(12px, 4vw, 48px);
-    background: var(--background-color, Canvas);
-    color: var(--text-color, CanvasText);
-}
-.mc-onboard-card {
-    width: min(100%, 34rem);
-    padding: clamp(16px, 4vw, 36px);
-    box-sizing: border-box;
-    border: 1px solid var(--border-color, #8894a080);
-    border-radius: 20px;
-    background: var(--card-bg, Canvas);
-    box-shadow: 0 12px 40px #18293c17;
-    display: grid;
-    gap: 14px;
-}
-.mc-onboard-card header { display: flex; align-items: center; gap: .75rem; font-weight: 650; }
-.mc-onboard-card header img { border-radius: 12px; }
-.mc-onboard-card h1 { margin: .4rem 0 0; font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.15; }
-.mc-onboard-card p, .mc-onboard-card dl, .mc-onboard-card dd { margin: 0; line-height: 1.5; }
-.mc-onboard-card form { display: grid; gap: 9px; }
+.mc-onboard { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); height: 100dvh; background: var(--surface); }
+/* The mark's envelope yellow, wearing the cow's patches. */
+.mc-onboard-brand { position: relative; display: grid; place-items: center; margin: 12px 0 12px 12px; border-radius: 22px; background: #ffc629; overflow: hidden; }
+.mc-onboard-brand svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: #151a17; }
+.mc-onboard-brand img { position: relative; width: min(58%, 260px); object-fit: contain; }
+.mc-onboard-card { display: grid; align-content: safe center; gap: 16px; width: 100%; max-width: 31rem; margin: 0 auto; padding: clamp(20px, 5vw, 48px) clamp(18px, 4vw, 40px); overflow-y: auto; }
+.mc-onboard-card header { font-weight: 650; color: var(--text-2); }
+.mc-onboard-card h1 { margin: 0; font-size: clamp(28px, 4vw, 40px); font-weight: 700; letter-spacing: -.032em; line-height: 1.06; text-wrap: balance; }
+.mc-onboard-card h1:focus { outline: none; }
+.mc-onboard-card :is(p, dl, dd) { margin: 0; line-height: 1.55; }
+.mc-onboard-card p { color: var(--text-2); }
+.mc-onboard-card form { display: grid; gap: 8px; }
+.mc-onboard-card form p { margin-bottom: 10px; }
 .mc-onboard-card label { font-weight: 600; }
-.mc-onboard-card input:not([type=checkbox]), .mc-onboard-card button {
-    font: inherit; border: 1px solid var(--border-color, #8491a4); border-radius: 10px;
-    padding: 10px 12px; min-height: 40px; background: var(--input-bg, Canvas); color: inherit;
+.mc-onboard-card form label:not(:first-of-type) { margin-top: 8px; }
+.mc-onboard-card input:not([type=checkbox]) { min-height: 46px; padding: 10px 13px; border: 1px solid var(--line-strong); border-radius: 11px; background: var(--surface); font-size: 15px; }
+.mc-onboard-card .mc-btn { min-height: 44px; white-space: normal; }
+.mc-onboard-card form .mc-primary { margin-top: 12px; }
+.mc-onboard-card dl > div { display: grid; grid-template-columns: minmax(5rem, .8fr) minmax(0, 1.3fr); gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.mc-onboard-card dt { color: var(--text-2); }
+.mc-onboard-card dd { font-weight: 550; }
+.mc-onboard-card :is(dd, .mc-identity, .mc-trust) { overflow-wrap: anywhere; }
+.mc-onboard-card small { display: block; font-weight: 400; color: var(--text-2); }
+.mc-onboard-card aside { padding: 14px; border-radius: 11px; background: var(--wash); }
+.mc-onboard-card .mc-trust input { margin-inline-end: 9px; vertical-align: -2px; }
+.mc-onboard-card .mc-error { color: var(--danger); }
+.mc-onboard-card footer { font-size: 13px; color: var(--text-2); }
+@media (max-width: 760px) {
+    .mc-onboard { grid-template-columns: 1fr; grid-template-rows: 120px minmax(0, 1fr); }
+    .mc-onboard-brand { margin: 8px 8px 0; }
+    .mc-onboard-brand img { width: 84px; }
+    .mc-onboard-card { align-content: start; }
 }
-.mc-onboard-card button { cursor: pointer; font-weight: 600; white-space: normal; }
-.mc-onboard-card button:disabled { opacity: .63; cursor: default; }
-.mc-onboard-card .mc-primary { background: var(--primary-color, #185ba4); color: var(--on-accent, white); border-color: transparent; }
-.mc-onboard-card :focus-visible { outline: 3px solid #3887d6; outline-offset: 3px; }
-.mc-onboard-card dl > div { display: grid; grid-template-columns: minmax(5rem, .8fr) minmax(0, 1.3fr); gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border-color, #8894a060); }
-.mc-onboard-card dd, .mc-identity, .mc-trust { overflow-wrap: anywhere; }
-.mc-onboard-card small { display: block; line-height: 1.45; }
-.mc-onboard-card aside { border-inline-start: 3px solid #3986d4; padding-inline-start: 12px; }
-.mc-onboard-card input[type=checkbox] { margin-inline-end: 8px; }
-.mc-onboard-card footer { padding-top: 6px; font-size: .83rem; }
-.mc-onboard-card .mc-error { border-inline-start: 3px solid #d45e58; padding-inline-start: 10px; }

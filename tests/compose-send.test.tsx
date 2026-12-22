@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render as mount, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
+import type { ReactElement } from 'react';
+import LanguageProvider from '../src/ui/src/contexts/LanguageContext';
 import ComposeEmailComponent from '../src/ui/src/components/email/ComposeEmailComponent';
 
+const render = (ui: ReactElement) => mount(ui, { wrapper: LanguageProvider });
 const notify = vi.hoisted(() => vi.fn());
 vi.mock('../src/ui/src/contexts/NotificationContext', () => ({ useNotification: () => ({ addNotification: notify }) }));
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); notify.mockReset(); });

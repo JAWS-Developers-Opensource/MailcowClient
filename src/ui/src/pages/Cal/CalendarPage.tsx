@@ -1,7 +1,9 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { Calendar, momentLocalizer, Views, type View } from 'react-big-calendar';
 import { useLocation } from 'react-router-dom';
 import moment from 'moment';
+import 'moment/dist/locale/it';
+import 'moment/dist/locale/de';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
 import './CalendarPage.css';
 import type { CalendarOccurrence, DavCollection as DAVCalendar, DavResource as DAVCalendarObject, EventDraft } from '../../../../electron/core/davTypes';
@@ -12,10 +14,9 @@ import { dav, errorText, exportText, localDate, useDavText } from '../../compone
 import { useCalContext } from '../../contexts/cal/CalContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useNotification } from '../../contexts/NotificationContext';
-import { FiRefreshCw, FiPlus } from 'react-icons/fi';
+import { FiAlignLeft, FiChevronLeft, FiChevronRight, FiClock, FiDownload, FiMapPin, FiPlus, FiRefreshCw, FiSearch, FiUpload, FiX } from 'react-icons/fi';
 import NewEventComponent from '../../components/cal/NewEventComponent';
 
-const localizer = momentLocalizer(moment);
 
 type FlatCalendarEntry = {
     calendar: DAVCalendar;
@@ -23,6 +24,9 @@ type FlatCalendarEntry = {
     accountHost: string;
     accountLabel?: string;
 };
+
+// Day and week views open at the working day instead of midnight.
+const WORKDAY_START = new Date(1970, 0, 1, 7);
 
 const EMPTY_EVENT = {
     title: '',
@@ -50,6 +54,8 @@ const CalendarPage: React.FC = () => {
     const { addNotification } = useNotification();
     const { t, language } = useLanguage();
     const l = useDavText();
+    // The week view takes its first day from Moment's global locale, not from `culture`.
+    const localizer = useMemo(() => { moment.locale(language); return momentLocalizer(moment); }, [language]);
     const { search: navigationSearch } = useLocation();
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
@@ -232,52 +238,43 @@ const CalendarPage: React.FC = () => {
         } catch (e) { addNotification(t('cal.calendar'), errorText(e), 'error'); } finally { setBusy(false); }
     };
 
-    const eventStyleGetter = (event: RichEvent) => ({
-        style: {
-            backgroundColor: 'var(--accent-wash)',
-            borderRadius: '5px',
-            color: 'var(--text-color)',
-            borderInlineStart: `4px solid ${event.color}`,
-            fontSize: '0.8rem',
-            padding: '2px 6px',
-        },
-    });
+    const eventStyleGetter = (event: RichEvent) => ({ style: { '--event': event.color } as React.CSSProperties });
 
     const todayEvents = events.filter((e) => {
         const today = new Date();
         return e.start.toDateString() === today.toDateString();
     });
 
+    // ── Period heading and navigation ─────────────────────────────────────────
+    const step = (direction: 1 | -1) => setCurrentDate(moment(currentDate).add(direction, currentView === Views.WEEK ? 'week' : currentView === Views.DAY ? 'day' : 'month').toDate());
+    const heading = (() => {
+        const format = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(language, options);
+        if (currentView === Views.DAY) return format({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(currentDate);
+        if (currentView === Views.MONTH) return format({ month: 'long', year: 'numeric' }).format(currentDate);
+        const local = moment(currentDate);
+        const [from, to] = currentView === Views.WEEK ? [local.clone().startOf('week'), local.clone().endOf('week')] : [local, local.clone().add(30, 'days')];
+        return `${format({ day: 'numeric', month: 'short' }).format(from.toDate())} – ${format({ day: 'numeric', month: 'short', year: 'numeric' }).format(to.toDate())}`;
+    })();
+    const views = [[Views.MONTH, l('Month','Mese','Monat')], [Views.WEEK, l('Week','Settimana','Woche')], [Views.DAY, l('Day','Giorno','Tag')], [Views.AGENDA, 'Agenda']] as const;
+
     const writable = flatCalendars.findIndex(e => e.calendar.canCreate);
     const canManage = selectedEvent && (!selectedEvent.organizer || selectedEvent.organizer.toLowerCase() === selectedEvent.accountEmail.toLowerCase());
 
     return (
-        <div className="calendar-page">
+        <div className="mc-sheet calendar-page">
             {/* ── Toolbar ───────────────────────────────────────────── */}
-            <div className="cal-toolbar">
-                <div className="cal-toolbar-left">
-                    <button className="cal-new-btn" disabled={writable < 0} onClick={() => {
-                        const now = new Date();
-                        setNewEvent({ ...EMPTY_EVENT, startDate: localDate(now), endDate: localDate(now), calendarIndex: writable });
-                        setIsEditMode(false);
-                        setEditingObject(null);
-                        setSelectedEvent(null);
-                        setShowForm(true);
-                    }}>
-                        <FiPlus size={14} /> {t('cal.newEvent')}
+            <header className="cal-toolbar">
+                <h1>{heading}</h1>
+                <span className="mc-muted cal-today-count">
+                    {todayEvents.length === 0 ? t('cal.noEventsToday') : todayEvents.length === 1 ? l('1 event today','1 evento oggi','1 Termin heute') : `${todayEvents.length} ${t('cal.eventsToday')}`}
+                </span>
+                <div className="cal-toolbar-actions">
+                    <div className="mc-search dav-search"><FiSearch aria-hidden="true" /><input aria-label={l('Search events','Cerca eventi','Termine suchen')} type="search" value={search}
+                        placeholder={l('Search events','Cerca eventi','Termine suchen')} onChange={e => setSearch(e.target.value)} /></div>
+                    <button className="mc-icon mc-quiet" onClick={refresh} title={t('mail.refresh')} aria-label={t('mail.refresh')}>
+                        <FiRefreshCw className={loading ? 'spin' : ''} />
                     </button>
-                    <input className="mc-input dav-search" aria-label="Calendar search" type="search" value={search}
-                        placeholder={l('Search events','Cerca eventi','Termine suchen')} onChange={e => setSearch(e.target.value)} />
-                </div>
-                <div className="cal-toolbar-center">
-                    <span className="cal-today-badge">
-                        {todayEvents.length > 0
-                            ? `${todayEvents.length} ${t('cal.eventsToday')}`
-                            : t('cal.noEventsToday')}
-                    </span>
-                </div>
-                <div className="cal-toolbar-right">
-                    <button className="mc-btn" disabled={writable < 0} onClick={() => file.current?.click()}>{l('Import .ics','Importa .ics','.ics importieren')}</button>
+                    <button className="mc-icon mc-quiet" disabled={writable < 0} title={l('Import .ics','Importa .ics','.ics importieren')} aria-label={l('Import .ics','Importa .ics','.ics importieren')} onClick={() => file.current?.click()}><FiUpload /></button>
                     <input hidden ref={file} type="file" accept=".ics,text/calendar" onChange={async e => {
                         const selected = e.target.files?.[0]; e.target.value = '';
                         if (!selected) return;
@@ -287,13 +284,27 @@ const CalendarPage: React.FC = () => {
                             setImported({ data, title: String(comp.getFirstSubcomponent('vevent')?.getFirstPropertyValue('summary') ?? selected.name), target:writable });
                         } catch (err) { setError(errorText(err)); }
                     }} />
-                    <button className="cal-icon-btn" onClick={refresh} title={t('mail.refresh')} aria-label={t('mail.refresh')}>
-                        <FiRefreshCw size={14} />
+                    <button className="mc-btn mc-primary" disabled={writable < 0} onClick={() => {
+                        const now = new Date();
+                        setNewEvent({ ...EMPTY_EVENT, startDate: localDate(now), endDate: localDate(now), calendarIndex: writable });
+                        setIsEditMode(false);
+                        setEditingObject(null);
+                        setSelectedEvent(null);
+                        setShowForm(true);
+                    }}>
+                        <FiPlus /> {t('cal.newEvent')}
                     </button>
                 </div>
-                {error && <div role="alert" className="mc-error">{error}</div>}
-                {loading ? <p className="dav-status" role="status">{t('mail.loadingEmails')}</p> : !flatCalendars.length && <p className="dav-status">{l('No calendars available. Check CalDAV in account settings.','Nessun calendario disponibile. Controlla CalDAV nelle impostazioni.','Kein Kalender verfügbar. CalDAV in den Kontoeinstellungen prüfen.')}</p>}
-            </div>
+                <div className="cal-toolbar-nav">
+                    <button className="mc-btn" onClick={() => setCurrentDate(new Date())}>{t('cal.today')}</button>
+                    <button className="mc-icon mc-quiet" title={l('Back','Indietro','Zurück')} aria-label={l('Back','Indietro','Zurück')} onClick={() => step(-1)}><FiChevronLeft /></button>
+                    <button className="mc-icon mc-quiet" title={l('Next','Avanti','Weiter')} aria-label={l('Next','Avanti','Weiter')} onClick={() => step(1)}><FiChevronRight /></button>
+                    <div className="mc-segment" role="group" aria-label={l('View','Vista','Ansicht')}>{views.map(([value, label]) =>
+                        <button key={value} aria-pressed={currentView === value} onClick={() => setCurrentView(value)}>{label}</button>)}</div>
+                </div>
+            </header>
+            {error && <div role="alert" className="mc-error cal-notice">{error}</div>}
+            {loading ? <p className="mc-sr" role="status">{t('mail.loadingEmails')}</p> : !flatCalendars.length && <p className="mc-muted cal-notice">{l('No calendars available. Check CalDAV in account settings.','Nessun calendario disponibile. Controlla CalDAV nelle impostazioni.','Kein Kalender verfügbar. CalDAV in den Kontoeinstellungen prüfen.')}</p>}
 
             {/* ── Calendar ──────────────────────────────────────────── */}
             <div className="cal-body">
@@ -303,7 +314,8 @@ const CalendarPage: React.FC = () => {
                     startAccessor="start"
                     endAccessor="end"
                     selectable={writable >= 0}
-                    style={{ flex: 1 }}
+                    toolbar={false}
+                    scrollToTime={WORKDAY_START}
                     eventPropGetter={eventStyleGetter}
                     onSelectSlot={handleSelectSlot}
                     onSelectEvent={handleSelectEvent}
@@ -314,8 +326,10 @@ const CalendarPage: React.FC = () => {
                     views={[Views.MONTH, Views.WEEK, Views.DAY, Views.AGENDA]}
                     popup
                     culture={language}
-                    messages={{today:t('cal.today'), previous:l('Back','Indietro','Zurück'), next:l('Next','Avanti','Weiter'),
-                        month:l('Month','Mese','Monat'),week:l('Week','Settimana','Woche'),day:l('Day','Giorno','Tag'),agenda:'Agenda'}}
+                    formats={{ dateFormat: 'D', dayFormat: 'ddd D' }}
+                    messages={{ allDay: t('cal.allDay'), date: t('mail.date'), time: l('Time','Ora','Uhrzeit'), event: l('Event','Evento','Termin'),
+                        noEventsInRange: l('No events in this period.','Nessun evento in questo periodo.','Keine Termine in diesem Zeitraum.'),
+                        showMore: count => `+${count} ${l('more','altri','weitere')}` }}
                     tooltipAccessor={e => e.description || e.title}
                 />
             </div>
@@ -323,34 +337,20 @@ const CalendarPage: React.FC = () => {
             {/* ── Event detail popup ────────────────────────────────── */}
             {selectedEvent && (
                 <DesktopDialog label={selectedEvent.title || t('cal.moreDetails')} onCancel={() => setSelectedEvent(null)}>
-                    <div className="event-detail-card">
-                        <div className="event-detail-color-strip" style={{ background: selectedEvent.color }} />
-                        <div className="event-detail-content">
-                            <h3 className="event-detail-title">{selectedEvent.title}</h3>
-                            <div className="event-detail-row">
-                                <span className="event-detail-icon">🕐</span>
-                                <span>
-                                    {selectedEvent.start.toLocaleDateString(language, {weekday:'short',year:'numeric',month:'short',day:'numeric'})}
-                                    {!selectedEvent.allDay && (
-                                        <> — {moment(selectedEvent.start).format('HH:mm')} → {moment(selectedEvent.end).format('HH:mm')}</>
-                                    )}
-                                </span>
-                            </div>
-                            {selectedEvent.location && (
-                                <div className="event-detail-row">
-                                    <span className="event-detail-icon">📍</span>
-                                    <span>{selectedEvent.location}</span>
-                                </div>
-                            )}
-                            {selectedEvent.description && (
-                                <div className="event-detail-row">
-                                    <span className="event-detail-icon">📝</span>
-                                    <span className="event-detail-desc">{selectedEvent.description}</span>
-                                </div>
-                            )}
+                    <header className="mc-dialog-head event-head" style={{ '--event': selectedEvent.color } as React.CSSProperties}>
+                        <h2>{selectedEvent.title}</h2>
+                        <button className="mc-icon mc-quiet" title={t('cal.close')} aria-label={t('cal.close')} onClick={() => setSelectedEvent(null)}><FiX /></button>
+                    </header>
+                    <div className="mc-dialog-body">
+                            <p className="event-row"><FiClock aria-hidden="true" /><span>
+                                {selectedEvent.start.toLocaleDateString(language, {weekday:'long',year:'numeric',month:'long',day:'numeric'})}
+                                {!selectedEvent.allDay && <><br />{moment(selectedEvent.start).format('HH:mm')} – {moment(selectedEvent.end).format('HH:mm')}</>}
+                            </span></p>
+                            {selectedEvent.location && <p className="event-row"><FiMapPin aria-hidden="true" /><span>{selectedEvent.location}</span></p>}
+                            {selectedEvent.description && <p className="event-row"><FiAlignLeft aria-hidden="true" /><span className="event-description">{selectedEvent.description}</span></p>}
                             <p className="mc-muted">{selectedEvent.calendar.displayName} · {selectedEvent.accountEmail}</p>
                             {selectedEvent.organizer && <p>{l('Organizer','Organizzatore','Organisator')}: {selectedEvent.organizer}</p>}
-                            {selectedEvent.recurring && <label>{l('Change','Modifica','Ändern')} <select className="mc-select" value={scope} onChange={e => setScope(e.target.value === 'series' ? 'series' : 'one')}>
+                            {selectedEvent.recurring && <label className="mc-field">{l('Change','Modifica','Ändern')} <select value={scope} onChange={e => setScope(e.target.value === 'series' ? 'series' : 'one')}>
                                 <option value="one">{l('This occurrence','Questa occorrenza','Dieser Termin')}</option><option value="series">{l('Entire series','Intera serie','Ganze Serie')}</option></select></label>}
                             {selectedEvent.participation && <div className="dav-actions"><span>{selectedEvent.participation}</span>{(['ACCEPTED','TENTATIVE','DECLINED'] as const).map((part,i) =>
                                 <button key={part} className="mc-btn" disabled={busy || !selectedEvent.calendar.scheduling || !selectedEvent.calendar.canEdit || selectedEvent.participation === part} onClick={async () => {
@@ -359,32 +359,20 @@ const CalendarPage: React.FC = () => {
                                         uid:selectedEvent.uid,resource:selectedEvent.calendarObject,recurrenceId:scope === 'one' ? selectedEvent.recurrenceId : undefined,participation:part}); setSelectedEvent(null); refresh(); }
                                     catch (e) { addNotification(t('cal.calendar'), errorText(e), 'error'); } finally { setBusy(false); }
                                 }}>{[l('Accept','Accetta','Zusagen'),l('Tentative','Forse','Vielleicht'),l('Decline','Rifiuta','Absagen')][i]}</button>)}</div>}
-                            <div className="event-detail-actions">
-                                <button className="event-detail-edit-btn" disabled={!canManage || !selectedEvent.calendar.canEdit || busy} onClick={() => handleEditEvent(selectedEvent)}>
-                                    {t('cal.edit')}
-                                </button>
-                                {selectedEvent.calendarObject && (
-                                    <button
-                                        className="event-detail-delete-btn"
-                                        disabled={!canManage || busy || !(selectedEvent.recurring && scope === 'one' ? selectedEvent.calendar.canEdit : selectedEvent.calendar.canDelete)}
-                                        onClick={() => handleDeleteEvent(selectedEvent)}
-                                    >
-                                        {t('cal.delete')}
-                                    </button>
-                                )}
-                                <button className="mc-btn" onClick={() => exportText(`${selectedEvent.title || 'event'}.ics`,selectedEvent.calendarObject.data,'text/calendar')}>{l('Export series','Esporta serie','Serie exportieren')}</button>
-                                <button className="event-detail-close-btn" onClick={() => setSelectedEvent(null)}>
-                                    {t('cal.close')}
-                                </button>
-                            </div>
-                        </div>
                     </div>
+                    <footer className="mc-dialog-foot">
+                        <button className="mc-btn mc-quiet mc-push" onClick={() => exportText(`${selectedEvent.title || 'event'}.ics`,selectedEvent.calendarObject.data,'text/calendar')}><FiDownload />{l('Export series','Esporta serie','Serie exportieren')}</button>
+                        {selectedEvent.calendarObject && <button className="mc-btn mc-danger"
+                            disabled={!canManage || busy || !(selectedEvent.recurring && scope === 'one' ? selectedEvent.calendar.canEdit : selectedEvent.calendar.canDelete)}
+                            onClick={() => handleDeleteEvent(selectedEvent)}>{t('cal.delete')}</button>}
+                        <button className="mc-btn mc-primary" disabled={!canManage || !selectedEvent.calendar.canEdit || busy} onClick={() => handleEditEvent(selectedEvent)}>{t('cal.edit')}</button>
+                    </footer>
                 </DesktopDialog>
             )}
             {imported && <DesktopDialog label={l('Import event','Importa evento','Termin importieren')} onCancel={() => setImported(null)}>
                 <header className="mc-dialog-head"><h2>{imported.title}</h2></header>
-                <div className="fields"><p>{l('Import this event or invitation update? The server handles invitation delivery.','Importare questo evento o aggiornamento? Il server gestisce gli inviti.','Termin oder Einladung importieren? Der Server übernimmt den Versand.')}</p>
-                <label>{t('cal.calendar')} <select className="mc-select" value={imported.target} onChange={e => setImported({...imported,target:Number(e.target.value)})}>{flatCalendars.map((entry,i) => <option key={i} value={i} disabled={!entry.calendar.canCreate}>{entry.calendar.displayName} — {entry.accountEmail}</option>)}</select></label></div>
+                <div className="mc-dialog-body"><p>{l('Import this event or invitation update? The server handles invitation delivery.','Importare questo evento o aggiornamento? Il server gestisce gli inviti.','Termin oder Einladung importieren? Der Server übernimmt den Versand.')}</p>
+                <label className="mc-field">{t('cal.calendar')} <select value={imported.target} onChange={e => setImported({...imported,target:Number(e.target.value)})}>{flatCalendars.map((entry,i) => <option key={i} value={i} disabled={!entry.calendar.canCreate}>{entry.calendar.displayName} — {entry.accountEmail}</option>)}</select></label></div>
                 <footer className="mc-dialog-foot"><button className="mc-btn" onClick={() => setImported(null)}>{t('cal.close')}</button>
                 <button className="mc-btn mc-primary" disabled={busy} onClick={async () => {
                     const entry = flatCalendars[imported.target]; if (!entry) return; setBusy(true);

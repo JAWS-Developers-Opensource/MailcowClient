@@ -1,266 +1,32 @@
-/* ── Overlay ─────────────────────────────────────────────────────────────── */
-.compose-overlay {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 1000;
+.compose-modal { position: fixed; z-index: 100; right: 22px; bottom: 22px; display: flex; flex-direction: column; width: min(620px, calc(100% - 44px)); height: min(620px, calc(100% - 44px)); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow-float); overflow: hidden; animation: mc-rise .24s var(--ease); }
+.compose-modal--fullscreen { inset: 22px; width: auto; height: auto; }
+.compose-header { display: flex; align-items: center; gap: 4px; padding: 12px 12px 6px 22px; }
+.compose-header h2 { flex: 1; margin: 0; font-size: 18px; font-weight: 700; }
+.compose-field { display: flex; align-items: center; gap: 8px; margin: 0 22px; border-bottom: 1px solid var(--line); }
+.compose-field:focus-within { border-color: var(--link); }
+.compose-field label { min-width: 34px; color: var(--text-2); }
+.compose-field input { flex: 1; min-width: 0; height: 42px; padding: 0; border: 0; outline: none; background: transparent; }
+.compose-field--subject input { height: 46px; font-size: 16px; font-weight: 600; }
+.compose-copy { padding: 3px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--text-2); font-size: 13px; font-weight: 550; }
+.compose-copy:hover, .compose-copy[aria-expanded="true"] { background: var(--surface-3); color: var(--text); }
+.compose-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; }
+.compose-editor { flex: 1; min-width: 0; height: max-content; min-height: 100%; padding: 16px 22px; line-height: 1.6; outline: none; overflow-wrap: anywhere; }
+.compose-editor:focus-visible { outline: none; }
+.compose-editor:empty::before { content: attr(data-placeholder); color: var(--text-2); pointer-events: none; }
+.compose-editor blockquote { margin: 12px 0; padding: 2px 14px; border-left: 3px solid var(--line-strong); color: var(--text-2); }
+.compose-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin: 0 14px; padding: 5px 7px; border-radius: 11px; background: var(--surface-2); }
+.compose-toolbar select { max-width: 108px; height: 30px; padding: 0 4px; border: 0; border-radius: 7px; background: transparent; font-size: 13px; }
+.compose-toolbar select option { background: var(--surface); }
+.compose-tools { display: inline-flex; gap: 1px; }
+.compose-tool { position: relative; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--text-2); font-size: 15px; cursor: pointer; }
+.compose-toolbar :is(select, .compose-tool):hover { background: var(--surface-3); color: var(--text); }
+.compose-color:focus-within { outline: 2px solid var(--link); }
+.compose-color input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.compose-link { display: flex; align-items: center; gap: 8px; margin: 0 14px 8px; padding: 2px 4px 2px 14px; border: 1px solid var(--link); border-radius: 11px; }
+.compose-link input { flex: 1; min-width: 0; height: 34px; border: 0; outline: none; background: transparent; }
+.compose-footer { display: flex; align-items: center; gap: 8px; padding: 12px 14px 14px; }
+.compose-send { min-height: 40px; padding-inline: 20px; }
+@media (max-width: 760px) {
+    .compose-modal, .compose-modal--fullscreen { inset: 0; width: auto; height: auto; border-radius: 0; }
+    .compose-expand { display: none; }
 }
-
-.compose-overlay--fullscreen {
-    background: rgba(0, 0, 0, 0.5);
-    pointer-events: all;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-/* ── Modal ───────────────────────────────────────────────────────────────── */
-.compose-modal {
-    position: absolute;
-    bottom: 20px;
-    right: 24px;
-    width: 560px;
-    max-width: calc(100vw - 48px);
-    height: 520px;
-    max-height: 90vh;
-    background: var(--sidebar-background-color, #fff);
-    border-radius: 12px;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.22);
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    pointer-events: all;
-    animation: composeSlideUp 0.22s ease-out;
-}
-
-@keyframes composeSlideUp {
-    from { opacity: 0; transform: translateY(16px); }
-    to   { opacity: 1; transform: translateY(0); }
-}
-
-.compose-modal--fullscreen {
-    position: relative;
-    bottom: auto;
-    right: auto;
-    width: 90vw;
-    height: 90vh;
-    max-width: 920px;
-    max-height: 96vh;
-    animation: none;
-}
-
-/* ── Header ──────────────────────────────────────────────────────────────── */
-.compose-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: var(--primary-color, #007bff);
-    color: #fff;
-    padding: 11px 16px;
-    flex-shrink: 0;
-}
-
-.compose-header-title {
-    font-size: 0.92rem;
-    font-weight: 600;
-}
-
-.compose-header-actions {
-    display: flex;
-    gap: 4px;
-}
-
-.compose-icon-btn {
-    background: none;
-    border: none;
-    color: rgba(255, 255, 255, 0.85);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 26px;
-    height: 26px;
-    border-radius: 4px;
-    transition: background 0.15s, color 0.15s;
-}
-
-.compose-icon-btn:hover {
-    background: rgba(255, 255, 255, 0.2);
-    color: #fff;
-}
-
-/* ── Recipient fields ────────────────────────────────────────────────────── */
-.compose-fields {
-    flex-shrink: 0;
-    border-bottom: 1px solid rgba(0,0,0,0.08);
-}
-
-.compose-field {
-    display: flex;
-    align-items: center;
-    border-bottom: 1px solid rgba(0,0,0,0.06);
-    padding: 5px 14px;
-}
-
-.compose-field:last-child { border-bottom: none; }
-
-.compose-field label {
-    width: 54px;
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: #94a3b8;
-    flex-shrink: 0;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-}
-
-.compose-to-row {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    gap: 6px;
-}
-
-.compose-field input {
-    flex: 1;
-    border: none;
-    outline: none;
-    font-size: 0.9rem;
-    background: transparent;
-    color: var(--text-color, #2d3748);
-    padding: 3px 0;
-}
-
-.compose-extra-btns {
-    display: flex;
-    gap: 4px;
-}
-
-.compose-extra-btns button {
-    background: none;
-    border: 1px solid #d1d5db;
-    border-radius: 4px;
-    padding: 2px 8px;
-    font-size: 0.74rem;
-    font-weight: 600;
-    cursor: pointer;
-    color: #64748b;
-    transition: background 0.15s;
-}
-
-.compose-extra-btns button:hover { background: #f1f5f9; }
-
-/* ── Formatting toolbar ──────────────────────────────────────────────────── */
-.compose-toolbar {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    padding: 5px 12px;
-    border-bottom: 1px solid rgba(0,0,0,0.08);
-    background: var(--hover-background-color, #f8fafc);
-    flex-wrap: wrap;
-    flex-shrink: 0;
-}
-
-.compose-toolbar-select {
-    padding: 3px 6px;
-    border: 1px solid #d1d5db;
-    border-radius: 4px;
-    font-size: 0.8rem;
-    background: var(--sidebar-background-color, #fff);
-    color: var(--text-color, #2d3748);
-    cursor: pointer;
-    outline: none;
-    max-width: 130px;
-}
-
-.compose-toolbar-size { max-width: 56px; }
-
-.compose-toolbar-divider {
-    width: 1px;
-    height: 18px;
-    background: #e2e8f0;
-    margin: 0 4px;
-    flex-shrink: 0;
-}
-
-.compose-toolbar-btn {
-    background: none;
-    border: none;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 26px;
-    height: 26px;
-    border-radius: 4px;
-    color: var(--text-color, #4a5568);
-    transition: background 0.12s;
-}
-
-.compose-toolbar-btn:hover { background: var(--hover-background-color, #e8edf2); }
-
-/* ── Editor area ─────────────────────────────────────────────────────────── */
-.compose-body {
-    flex: 1;
-    overflow-y: auto;
-    padding: 12px 16px;
-}
-
-.compose-editor {
-    min-height: 100%;
-    outline: none;
-    font-size: 14px;
-    line-height: 1.65;
-    color: var(--text-color, #2d3748);
-    word-break: break-word;
-}
-
-.compose-editor:empty::before {
-    content: attr(data-placeholder);
-    color: #b0bec5;
-    pointer-events: none;
-}
-
-.compose-editor a { color: var(--primary-color, #007bff); }
-
-/* ── Footer ──────────────────────────────────────────────────────────────── */
-.compose-footer {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 16px;
-    border-top: 1px solid rgba(0,0,0,0.08);
-    flex-shrink: 0;
-    background: var(--sidebar-background-color, #fff);
-}
-
-.compose-send-btn {
-    background: var(--primary-color, #007bff);
-    color: #fff;
-    border: none;
-    padding: 8px 22px;
-    border-radius: 6px;
-    font-size: 0.9rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: opacity 0.2s;
-    box-shadow: 0 2px 8px rgba(0,123,255,0.3);
-}
-
-.compose-send-btn:hover:not(:disabled) { opacity: 0.85; }
-.compose-send-btn:disabled { opacity: 0.5; cursor: default; }
-
-.compose-discard-btn {
-    background: none;
-    border: 1px solid #d1d5db;
-    padding: 8px 16px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: 0.9rem;
-    color: #64748b;
-    transition: background 0.15s;
-}
-
-.compose-discard-btn:hover { background: #f1f5f9; }
-.compose-discard-btn:disabled { opacity: 0.5; cursor: default; }

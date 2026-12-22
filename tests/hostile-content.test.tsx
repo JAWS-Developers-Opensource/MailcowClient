@@ -5,6 +5,7 @@ import SelectedEmailComponent from '../src/ui/src/components/email/SelectedEmail
 import UpdateModal from '../src/ui/src/components/frame/UpdateModal';
 import { formattedHtml, responseSeed, senderName, textHtml } from '../src/ui/src/components/email/messagePresentation';
 import LanguageProvider from '../src/ui/src/contexts/LanguageContext';
+import { ThemeProvider } from '../src/ui/src/contexts/ThemeContext';
 
 vi.mock('../src/ui/src/components/email/ComposeEmailComponent', () => ({ default: () => null }));
 afterEach(cleanup);
@@ -39,7 +40,7 @@ describe('hostile message HTML', () => {
         expect(senderName('"Sam" <sam@example.test>')).toBe('Sam');
     });
     it.each(corpus)('renders %s in a scriptless frame without network access', html => {
-        render(<LanguageProvider><SelectedEmailComponent email={{ success: true, subject: 'x', bodyHtml: html }} /></LanguageProvider>);
+        render(<ThemeProvider><LanguageProvider><SelectedEmailComponent email={{ success: true, subject: 'x', bodyHtml: html }} /></LanguageProvider></ThemeProvider>);
         const frame = document.querySelector('iframe')!;
         expect(frame.getAttribute('sandbox')).toBe('');
         expect(frame.getAttribute('referrerpolicy')).toBe('no-referrer');
