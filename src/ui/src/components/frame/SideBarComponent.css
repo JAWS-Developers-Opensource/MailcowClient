@@ -1,8 +1,8 @@
 .app-rail { z-index: 20; display: flex; flex-shrink: 0; flex-direction: column; align-items: center; width: 86px; margin: 10px 8px 10px 10px; padding: 14px 6px 10px; border-radius: 18px; background: var(--rail); }
 :root[data-theme="dark"] .app-rail { box-shadow: inset 0 0 0 1px var(--line); background: var(--surface); }
 .app-rail :focus-visible { outline-color: var(--accent); }
-.rail-brand { margin-bottom: 20px; }
-.rail-brand img { display: block; width: 40px; height: 40px; object-fit: contain; }
+.rail-brand { margin: -4px 0 14px; }
+.rail-brand img { display: block; width: 58px; height: 58px; object-fit: contain; }
 .rail-links { display: flex; flex: 1; flex-direction: column; gap: 6px; width: 100%; }
 .rail-link { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 58px; border-radius: 12px; color: var(--rail-text); font-size: 11.5px; letter-spacing: -.01em; font-weight: 550; text-decoration: none; transition: background .16s, color .16s; }
 .rail-link svg { width: 21px; height: 21px; }

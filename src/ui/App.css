@@ -93,7 +93,7 @@ input[type="checkbox"] { accent-color: var(--link); width: 16px; height: 16px; f
 .mc-nav-item--active svg { color: var(--text); }
 .mc-sheet { flex: 1; min-width: 0; min-height: 0; display: flex; background: var(--surface); border-radius: var(--r-sheet); box-shadow: var(--shadow-sheet); overflow: hidden; }
 .mc-empty { margin: auto; padding: 32px; max-width: 340px; text-align: center; color: var(--text-2); }
-.mc-empty img { width: 84px; height: 84px; object-fit: contain; }
+.mc-empty img { width: 104px; height: 104px; object-fit: contain; }
 .mc-empty p { margin: 14px 0 4px; font-size: 17px; font-weight: 600; color: var(--text); }
 .mc-search { display: flex; align-items: center; min-width: 0; border-radius: var(--r-control); border: 1px solid transparent; background: var(--surface-3); }
 .mc-search:focus-within { background: var(--surface); border-color: var(--link); }
