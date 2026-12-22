@@ -17,7 +17,7 @@ export default defineConfig(({ mode }) => {
                             const id = module.replaceAll('\\', '/')
                             if (!preview && id.includes('/src/preview/')) this.error(`Preview module in desktop build: ${id}`)
                             if (preview && (/\/node_modules\/(?:electron|keytar|tsdav|nodemailer|imapflow)\//.test(id) ||
-                                /\/src\/electron\/(?!core\/(?:calendar|desktop|sieve|vcard)\.ts$)/.test(id) ||
+                                /\/src\/electron\/(?!core\/(?:calendar|desktop|external-url|sieve|vcard)\.ts$)/.test(id) ||
                                 /\/pages\/Auth\/LoginPage\.tsx$/.test(id))) {
                                 this.error(`Native, transport or login module in preview build: ${id}`)
                             }

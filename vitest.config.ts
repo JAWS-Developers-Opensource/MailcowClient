@@ -11,8 +11,13 @@ export default defineConfig({
         coverage: {
             provider: 'v8',
             reporter: ['text', 'lcov', 'html'],
-            include: ['src/electron/core/**/*.ts'],
-            thresholds: { lines: 85, branches: 80 },
+            // The whole native side is measured. Raise these numbers when coverage improves; never lower them.
+            include: ['src/electron/**/*.ts'],
+            thresholds: {
+                lines: 70, branches: 60,
+                'src/electron/core/**': { lines: 90, branches: 80 },
+                'src/electron/{security,utils,mail-ipc,mail-attachments,storage}.ts': { lines: 85, branches: 60 },
+            },
         },
     },
 });

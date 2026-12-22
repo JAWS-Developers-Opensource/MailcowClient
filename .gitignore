@@ -17,6 +17,13 @@ coverage
 playwright-report
 test-results
 *.local
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+*.key
 
 # Editor directories and files
 .vscode/*

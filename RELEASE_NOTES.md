@@ -10,4 +10,4 @@ This is an unofficial development project, not a Mailcow release announcement. N
 
 ## Before any release
 
-Do not tag a release: the legacy tag-triggered publishing workflow remains in the repository. Manual-only builds, automatic quality workflows and hosted results are not established here. Resolve the missing project license grant, verify dependencies and signing status, test the actual target binaries, exercise a dedicated authorized Mailcow server and an interactive Windows installation, and document real outcomes before inviting end-user use. An unsigned portable EXE is not an NSIS installer; do not dismiss platform warnings on the authority of these notes.
+Nothing is published automatically: releases are created by hand after a manual build. Resolve the missing project license grant, verify dependencies and signing status, test the actual target binaries, exercise a dedicated authorized Mailcow server and an interactive Windows installation, and document real outcomes before inviting end-user use. An unsigned portable EXE is not an NSIS installer; do not dismiss platform warnings on the authority of these notes.

@@ -8,14 +8,14 @@ This document explains how to build **Mailcow Client** for Windows and Linux, an
 
 | Tool | Version | Notes |
 |------|---------|-------|
-| Node.js | ≥ 18 LTS | `node --version` |
-| npm | ≥ 9 | bundled with Node |
+| Node.js | 22 (≥ 22.12) | `node --version` |
+| npm | bundled with Node 22 | `npm --version` |
 | Git | any | for cloning / tagging |
 
 Install dependencies once:
 
 ```bash
-npm install
+npm ci
 ```
 
 ---
@@ -30,7 +30,7 @@ Run on a Windows host **or** in a Windows container / GitHub Actions runner:
 npm run dist:win
 ```
 
-Produces files in `release/`:
+Produces files in `dist/`:
 - `Mailcow Client <version>.exe` — standalone portable executable
 - `Mailcow Client <version>.msi` — Windows Installer package
 
@@ -42,13 +42,13 @@ Run on a Linux host:
 npm run dist:linux
 ```
 
-Produces `release/Mailcow Client-<version>.AppImage`.
+Produces `dist/Mailcow Client-<version>.AppImage`.
 
 Make it executable and run it directly — no installation required:
 
 ```bash
-chmod +x "release/Mailcow Client-<version>.AppImage"
-./"release/Mailcow Client-<version>.AppImage"
+chmod +x "dist/Mailcow Client-<version>.AppImage"
+./"dist/Mailcow Client-<version>.AppImage"
 ```
 
 ### macOS (Apple Silicon) — DMG
@@ -59,7 +59,7 @@ Run on a macOS host:
 npm run dist:mac
 ```
 
-Produces `release/Mailcow Client-<version>.dmg`.
+Produces `dist/Mailcow Client-<version>.dmg`.
 
 ---
 
@@ -146,7 +146,7 @@ AppImage does not use OS-level signatures. For distribution via package reposito
 
 ```bash
 # Sign an AppImage
-gpg --detach-sign --armor "release/Mailcow Client-<version>.AppImage"
+gpg --detach-sign --armor "dist/Mailcow Client-<version>.AppImage"
 ```
 
 Provide the `.asc` signature alongside the AppImage for users to verify.
@@ -167,13 +167,12 @@ Provide the `.asc` signature alongside the AppImage for users to verify.
 
 ---
 
-## Automated Builds with GitHub Actions
+## What is packaged
 
-The `.github/workflows/` directory contains CI definitions. To trigger a full release build, push a version tag:
+Only `dist-electron/`, `dist-react/`, `package.json` and production dependencies. `electron-builder.json` is the single configuration: a `build` key in `package.json` would silently replace it, and once caused sources and local `.env` files to be packaged. `tests/packaging-policy.test.ts` guards this. The configuration also switches off Electron's `RunAsNode`, `NODE_OPTIONS` and `--inspect` entry points and makes the app verify and load only its own `app.asar`.
 
-```bash
-git tag v1.0.0
-git push origin v1.0.0
-```
+## Builds with GitHub Actions
 
-The workflow will build for all platforms, sign (when secrets are configured), and publish the release assets to GitHub Releases — which the in-app update checker queries automatically.
+Run **Actions → Desktop Build → Run workflow** and choose a platform. It uploads unsigned files with `SHA256SUMS.txt` for one day. It does not publish, and pushing a `v*` tag does not start anything.
+
+To release, a maintainer downloads and tests the files, verifies the checksums, signs them where certificates are available, and creates the GitHub Release by hand. The in-app update check reads published GitHub Releases.

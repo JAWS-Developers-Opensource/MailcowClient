@@ -1,0 +1,98 @@
+name: Desktop Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Platform to build
+        type: choice
+        required: true
+        default: windows
+        options: [windows, linux, macos, all]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-build-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  select:
+    name: Select platforms
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.matrix.outputs.value }}
+    steps:
+      - id: matrix
+        env:
+          PLATFORM: ${{ inputs.platform }}
+        run: |
+          node <<'NODE'
+          const targets = {
+            windows: { platform: 'windows', runner: 'windows-latest', os: 'win', arch: 'x64', files: '*.exe,*.msi' },
+            linux: { platform: 'linux', runner: 'ubuntu-latest', os: 'linux', arch: 'x64', files: '*.AppImage' },
+            macos: { platform: 'macos', runner: 'macos-latest', os: 'mac', arch: 'arm64', files: '*.dmg' },
+          };
+          if (process.env.PLATFORM !== 'all' && !Object.hasOwn(targets, process.env.PLATFORM)) process.exit(1);
+          const include = process.env.PLATFORM === 'all' ? Object.values(targets) : [targets[process.env.PLATFORM]];
+          require('fs').appendFileSync(process.env.GITHUB_OUTPUT, `value=${JSON.stringify({ include })}\n`);
+          NODE
+
+  build:
+    name: Package (${{ matrix.platform }})
+    needs: select
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.select.outputs.matrix) }}
+    runs-on: ${{ matrix.runner }}
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install Linux prerequisites
+        if: ${{ matrix.platform == 'linux' }}
+        run: sudo apt-get update && sudo apt-get install -y libsecret-1-dev
+      - run: npm ci
+      - run: npm run transpile:electron
+      - run: npm run build
+      - name: Package without publishing
+        shell: bash
+        env:
+          TARGET_OS: ${{ matrix.os }}
+          TARGET_ARCH: ${{ matrix.arch }}
+        run: npm exec -- electron-builder "--$TARGET_OS" "--$TARGET_ARCH" --publish never
+      - name: Calculate SHA256 checksums
+        shell: pwsh
+        env:
+          FILE_PATTERNS: ${{ matrix.files }}
+        run: |
+          $patterns = $env:FILE_PATTERNS.Split(',')
+          $files = foreach ($pattern in $patterns) {
+            $matches = @(Get-ChildItem -Path dist -Filter $pattern -File)
+            if ($matches.Count -eq 0) { throw "No build output matching $pattern" }
+            $matches
+          }
+          $lines = foreach ($file in $files) {
+            "$((Get-FileHash -Algorithm SHA256 $file.FullName).Hash.ToLower())  $($file.Name)"
+          }
+          $lines | Set-Content -Path dist/SHA256SUMS.txt -Encoding utf8
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-${{ matrix.platform }}
+          path: |
+            dist/*.exe
+            dist/*.msi
+            dist/*.AppImage
+            dist/*.dmg
+            dist/SHA256SUMS.txt
+          retention-days: 1
+          if-no-files-found: error

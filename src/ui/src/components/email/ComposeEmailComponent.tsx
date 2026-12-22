@@ -54,6 +54,7 @@ const ComposeEmailComponent: React.FC<ComposeEmailProps> = ({
     useEffect(() => {
         if (editorRef.current) {
             const body = seed?.body ?? initialBody;
+            // eslint-disable-next-line no-restricted-syntax -- both branches escape or sanitize
             editorRef.current.innerHTML = seed?.isHtml === false ? textHtml(body) : formattedHtml(body);
         }
     }, [initialBody, seed]);

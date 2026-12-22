@@ -5,6 +5,10 @@ import { expect, test as base, type Page, type TestInfo } from '@playwright/test
 const test = base.extend<{ isolated: void }>({
     isolated: [async ({ context, page, baseURL }, use) => {
         const unexpected: string[] = []
+        // Removes the API instead of using `serviceWorkers: 'block'`, whose own script throws inside the
+        // sandboxed mail frame and would be reported below as an application error.
+        await context.addInitScript(() => { Reflect.deleteProperty(Navigator.prototype, 'serviceWorker') })
+        context.on('serviceworker', worker => unexpected.push(worker.url()))
         await context.route('**/*', route => {
             const request = route.request()
             if (new URL(request.url()).origin !== baseURL || request.method() !== 'GET' ||
@@ -60,7 +64,9 @@ test('search and flag a message without changing a real mailbox', async ({ page 
 test('browse fictional mail, calendar and contacts; setup never collects credentials', async ({ page }, info) => {
     await openInbox(page)
     await page.getByText('A map for the spring walk', { exact: true }).click()
-    await expect(page.frameLocator('iframe').getByText(/fictional route starts at the library/)).toBeVisible()
+    const reader = page.locator('iframe.email-iframe')
+    await expect(reader).toHaveAttribute('sandbox', '')
+    await expect(reader.contentFrame().getByText(/fictional route starts at the library/)).toBeVisible()
     await page.getByRole('link', { name: 'Calendar', exact: true }).click()
     await expect(page.getByText('Community walk', { exact: true }).first()).toBeVisible()
     await info.attach('calendar', { body: await page.screenshot(), contentType: 'image/png' })

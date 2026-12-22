@@ -11,7 +11,7 @@ function collection(path: string, displayName: string): DavCollection {
         canCreate: true, canEdit: true, canDelete: true, scheduling: false,
     }
 }
-type CollectionMethods = Pick<Window['electron'], 'calGetAllAccountCalendars' | 'calCreateCalendarForAccount' |
+type CollectionMethods = Pick<Window['electron'],
     'cardFetchContacts' | 'cardCreateContact' | 'cardUpdateContact' | 'cardDeleteContact'>
 
 export function createDav() {
@@ -51,7 +51,6 @@ export function createDav() {
     }
     const api: DavBridge & CollectionMethods = {
         davCalendars: groups, davCreateCalendar: createCalendar,
-        calGetAllAccountCalendars: groups, calCreateCalendarForAccount: createCalendar,
         async davCalendarRange(params) {
             checkConnection()
             return [...events.values()].filter(item => item.collectionUrl === params.collectionUrl).map(resource => ({

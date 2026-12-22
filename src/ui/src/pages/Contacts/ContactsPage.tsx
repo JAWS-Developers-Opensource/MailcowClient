@@ -4,6 +4,7 @@ import type { DavCollection, DavResource } from '../../../../electron/core/davTy
 import { parseVCard } from '../../../../electron/core/vcard';
 import type { Contact } from '../../types/contact.types';
 import { dav, errorText, useDavText } from '../../components/cal/davUi';
+import { webLink } from '../../helpers/webLink';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useAuth } from '../../contexts/AuthContext';
 import ContactFormComponent from '../../components/contacts/ContactFormComponent';
@@ -136,7 +137,7 @@ const ContactsPage: React.FC = () => {
         return [...groups];
     }, [filtered, language]);
     const selected = contacts.find(c => c.vCard.url === selectedKey);
-    const website = selected?.website && /^https?:\/\//i.test(selected.website) ? selected.website : undefined;
+    const website = selected?.website ? webLink(selected.website) : undefined;
     const place = selected && [selected.address, selected.city, selected.country].filter(Boolean).join(', ');
     const fact = (icon: ReactNode, label: string, value: ReactNode) => value ? <div className="contact-fact">{icon}<dt>{label}</dt><dd>{value}</dd></div> : null;
 
@@ -207,7 +208,7 @@ const ContactsPage: React.FC = () => {
                             {fact(<FiBriefcase aria-hidden="true" />, l('Company','Azienda','Firma'), selected.company)}
                             {fact(<FiCalendar aria-hidden="true" />, l('Birthday','Compleanno','Geburtstag'), selected.birthday)}
                             {fact(<FiMapPin aria-hidden="true" />, l('Address','Indirizzo','Adresse'), place)}
-                            {fact(<FiGlobe aria-hidden="true" />, l('Website','Sito web','Website'), website ? <a href={website} target="_blank" rel="noreferrer">{website}</a> : selected.website)}
+                            {fact(<FiGlobe aria-hidden="true" />, l('Website','Sito web','Website'), website ? <a href={website} target="_blank" rel="noopener noreferrer">{selected.website}</a> : selected.website)}
                             {fact(<FiFileText aria-hidden="true" />, l('Notes','Note','Notizen'), selected.notes)}
                         </dl>
                     </> : <div className="mc-empty">
