@@ -173,6 +173,6 @@ Only `dist-electron/`, `dist-react/`, `package.json` and production dependencies
 
 ## Builds with GitHub Actions
 
-Run **Actions → Desktop Build → Run workflow** and choose a platform. It uploads unsigned files with `SHA256SUMS.txt` for one day. It does not publish, and pushing a `v*` tag does not start anything.
+Run **Actions → Desktop Build → Run workflow** and choose a platform. The version comes from `version` in `package.json` on the selected branch; there is nothing to type. It names the installers, the run's jobs and the download (`mailcowclient-<version>-<platform>`). The workflow uploads unsigned files with `SHA256SUMS.txt` for one day. It does not publish, and pushing a `v*` tag does not start anything.
 
 To release, a maintainer downloads and tests the files, verifies the checksums, signs them where certificates are available, and creates the GitHub Release by hand. The in-app update check reads published GitHub Releases.

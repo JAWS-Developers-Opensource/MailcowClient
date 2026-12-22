@@ -24,7 +24,22 @@ jobs:
     timeout-minutes: 5
     outputs:
       matrix: ${{ steps.matrix.outputs.value }}
+      version: ${{ steps.version.outputs.value }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # electron-builder reads the same field for the installers and the app itself.
+      - name: Read the version from package.json
+        id: version
+        run: |
+          version="$(jq -r .version package.json)"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error file=package.json::Invalid version: $version"
+            exit 1
+          fi
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+          echo "### Mailcow Client $version" >> "$GITHUB_STEP_SUMMARY"
       - id: matrix
         env:
           PLATFORM: ${{ inputs.platform }}
@@ -41,7 +56,7 @@ jobs:
           NODE
 
   build:
-    name: Installer - Build - ${{ matrix.label }}
+    name: Installer - Build - ${{ matrix.label }} ${{ needs.select.outputs.version }}
     needs: select
     timeout-minutes: 45
     strategy:
@@ -87,7 +102,7 @@ jobs:
           $lines | Set-Content -Path dist/SHA256SUMS.txt -Encoding utf8
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: desktop-${{ matrix.platform }}
+          name: mailcowclient-${{ needs.select.outputs.version }}-${{ matrix.platform }}
           path: |
             dist/*.exe
             dist/*.msi

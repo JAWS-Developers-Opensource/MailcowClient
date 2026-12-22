@@ -74,11 +74,15 @@ describe('repository automation boundaries', () => {
         expect(target?.options?.map(value => value.toLowerCase()).sort()).toEqual(['all', 'linux', 'macos', 'windows']);
         expect(build.text).toMatch(/--publish(?:=|\s+)never\b/);
         expect(build.text).toMatch(/sha-?256/i);
+        // The version is never typed by hand: package.json is the only source.
+        expect(Object.keys(dispatch.inputs)).toEqual(['platform']);
+        expect(build.text).toContain('jq -r .version package.json');
         const uploads = Object.values(build.workflow.jobs).flatMap(job => job.steps ?? [])
             .filter(step => step.uses?.startsWith('actions/upload-artifact@'));
         expect(uploads.length).toBeGreaterThan(0);
         for (const step of uploads) {
             expect(step.with?.['if-no-files-found']).toBe('error');
+            expect(step.with?.name).toContain('needs.select.outputs.version');
             const days = Number(step.with?.['retention-days']);
             expect(days).toBeGreaterThan(0);
             expect(days).toBeLessThanOrEqual(3);
