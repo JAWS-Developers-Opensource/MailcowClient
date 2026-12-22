@@ -1,21 +1,25 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, type ReactNode } from 'react';
 import './ContactsPage.css';
 import type { DavCollection, DavResource } from '../../../../electron/core/davTypes';
 import { parseVCard } from '../../../../electron/core/vcard';
 import type { Contact } from '../../types/contact.types';
-import { dav, errorText } from '../../components/cal/davUi';
+import { dav, errorText, useDavText } from '../../components/cal/davUi';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useAuth } from '../../contexts/AuthContext';
 import ContactFormComponent from '../../components/contacts/ContactFormComponent';
 import { useNotification } from '../../contexts/NotificationContext';
-import { FiSearch, FiUserPlus, FiRefreshCw, FiEdit2, FiTrash2 } from 'react-icons/fi';
+import Avatar from '../../components/frame/Avatar';
+import logo from '../../../images/desktopIcon.png';
+import { FiArrowLeft, FiBook, FiBriefcase, FiCalendar, FiEdit2, FiFileText, FiGlobe, FiMail, FiMapPin, FiPhone, FiRefreshCw, FiSearch, FiTrash2, FiUserPlus } from 'react-icons/fi';
 
 type CardRow = ReturnType<typeof parseVCard> & {vCard: DavResource};
 const bookKey = (b: DavCollection | null) => b && JSON.stringify([b.accountHost,b.accountEmail,b.url]);
 const ContactsPage: React.FC = () => {
     const { addNotification } = useNotification();
     const { user } = useAuth();
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
+    const l = useDavText();
+    const [selectedKey, setSelectedKey] = useState('');
 
     const [addressBooks, setAddressBooks] = useState<DavCollection[]>([]);
     const [selectedBook, setSelectedBook] = useState<DavCollection | null>(null);
@@ -63,14 +67,13 @@ const ContactsPage: React.FC = () => {
 
     // ── Filter ────────────────────────────────────────────────────────────────
 
-    const filtered = contacts.filter((c) => {
-        const q = search.toLowerCase();
-        return (
+    const filtered = useMemo(() => {
+        const q = search.trim().toLowerCase();
+        return contacts.filter((c) =>
             c.displayName.toLowerCase().includes(q) ||
             c.emails.some(a => a.toLowerCase().includes(q)) ||
-            c.company.toLowerCase().includes(q)
-        );
-    });
+            c.company.toLowerCase().includes(q));
+    }, [contacts, search]);
 
     // ── Create / update ───────────────────────────────────────────────────────
 
@@ -83,13 +86,13 @@ const ContactsPage: React.FC = () => {
                     vCard: editingContact.vCard,
                     ...data,
                 });
-                addNotification("Contacts", 'Contact updated!', 'success');
+                addNotification(t('nav.contacts'), l('Contact updated','Contatto aggiornato','Kontakt aktualisiert'), 'success');
             } else {
                 await window.electron.cardCreateContact({
                     addressBook: selectedBook,
                     ...data,
                 });
-                addNotification("Contacts", 'Contact created!', 'success');
+                addNotification(t('nav.contacts'), l('Contact created','Contatto creato','Kontakt erstellt'), 'success');
             }
             setShowForm(false);
             setEditingContact(null);
@@ -104,7 +107,7 @@ const ContactsPage: React.FC = () => {
         if (!confirm(`${t('contacts.delete')} "${contact.displayName}"?`)) return;
         try {
             await window.electron.cardDeleteContact(contact.vCard);
-            addNotification("Contacts", 'Contact deleted.', 'success');
+            addNotification(t('nav.contacts'), l('Contact deleted','Contatto eliminato','Kontakt gelöscht'), 'success');
             refresh();
         } catch (e) {
             addNotification(t('nav.contacts'), errorText(e), 'error');
@@ -121,10 +124,26 @@ const ContactsPage: React.FC = () => {
         setShowForm(true);
     };
 
+    // Alphabetical sections; names that do not start with a letter share "#".
+    const sections = useMemo(() => {
+        const collator = new Intl.Collator(language, { sensitivity: 'base' });
+        const groups = new Map<string, CardRow[]>();
+        for (const contact of [...filtered].sort((a, b) => collator.compare(a.displayName, b.displayName))) {
+            const first = contact.displayName.trim().normalize('NFD').charAt(0).toLocaleUpperCase(language);
+            const letter = /\p{L}/u.test(first) ? first : '#';
+            groups.set(letter, [...(groups.get(letter) ?? []), contact]);
+        }
+        return [...groups];
+    }, [filtered, language]);
+    const selected = contacts.find(c => c.vCard.url === selectedKey);
+    const website = selected?.website && /^https?:\/\//i.test(selected.website) ? selected.website : undefined;
+    const place = selected && [selected.address, selected.city, selected.country].filter(Boolean).join(', ');
+    const fact = (icon: ReactNode, label: string, value: ReactNode) => value ? <div className="contact-fact">{icon}<dt>{label}</dt><dd>{value}</dd></div> : null;
+
     // ── Render ────────────────────────────────────────────────────────────────
 
     return (
-        <div className="contacts-page">
+        <div className={`mc-workspace contacts-page${selected ? ' has-contact' : ''}`}>
             {showForm && (
                 <ContactFormComponent
                     initial={editingContact ?? undefined}
@@ -134,102 +153,69 @@ const ContactsPage: React.FC = () => {
                 />
             )}
 
-            {/* Sidebar: address books */}
-            <div className="contacts-sidebar">
-                <h2 className="contacts-sidebar-title">Address Books</h2>
-                <ul className="address-book-list">
-                    {addressBooks.map((book) => (
-                        <li
-                            key={bookKey(book)}
-                            className={`address-book-item${bookKey(selectedBook) === bookKey(book) ? ' address-book-item--active' : ''}`}
-                            onClick={() => setSelectedBook(book)}
-                        >
-                            📒 {String(book.displayName ?? book.url)}
-                        </li>
-                    ))}
-                </ul>
-            </div>
+            <aside className="mc-pane" aria-label={l('Address books','Rubriche','Adressbücher')}>
+                <button className="mc-btn mc-primary mc-pane-primary" disabled={!selectedBook} onClick={openNew}><FiUserPlus aria-hidden="true" />{t('contacts.newContact')}</button>
+                <h2 className="mc-pane-title">{l('Address books','Rubriche','Adressbücher')}</h2>
+                {addressBooks.map((book) => {
+                    const active = bookKey(selectedBook) === bookKey(book);
+                    return <button key={bookKey(book)} className={`mc-nav-item${active ? ' mc-nav-item--active' : ''}`} aria-current={active ? 'true' : undefined} onClick={() => setSelectedBook(book)}>
+                        <FiBook aria-hidden="true" /><span>{String(book.displayName ?? book.url)}</span>
+                    </button>;
+                })}
+            </aside>
 
-            {/* Main: contact list */}
-            <div className="contacts-main">
-                <div className="contacts-toolbar">
-                    <div className="contacts-search-wrap">
-                        <FiSearch size={14} className="contacts-search-icon" />
-                        <input
-                            className="contacts-search"
-                            type="text"
-                            placeholder="Search contacts…"
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                        />
+            <div className="mc-sheet">
+                <section className="contacts-list" aria-label={t('nav.contacts')}>
+                    <header className="contacts-list-head">
+                        <h1>{t('nav.contacts')}</h1>
+                        <button className="mc-icon mc-quiet" onClick={refresh} title={t('mail.refresh')} aria-label={t('mail.refresh')}><FiRefreshCw className={loading ? 'spin' : ''} /></button>
+                        <div className="mc-search"><FiSearch aria-hidden="true" />
+                            <input type="search" aria-label={l('Search contacts','Cerca contatti','Kontakte suchen')} placeholder={l('Search contacts','Cerca contatti','Kontakte suchen')} value={search} onChange={(e) => setSearch(e.target.value)} />
+                        </div>
+                    </header>
+                    {error && <div role="alert" className="mc-error contacts-error">{error}</div>}
+                    <div className="contacts-scroll">
+                        {loading ? <p role="status" className="contacts-note">{t('mail.loadingEmails')}</p> : !filtered.length ? !error && (
+                            <p className="contacts-note">{search ? l('No contacts match your search.','Nessun contatto corrisponde alla ricerca.','Keine passenden Kontakte.') : t('contacts.noContacts')}</p>
+                        ) : sections.map(([letter, people]) => <div key={letter}>
+                            <h2 className="contacts-letter">{letter}</h2>
+                            {people.map(contact => {
+                                const active = contact.vCard.url === selectedKey;
+                                return <button key={contact.vCard.url} className={`contact-row${active ? ' contact-row--active' : ''}`} aria-current={active ? 'true' : undefined} onClick={() => setSelectedKey(contact.vCard.url)}>
+                                    <Avatar name={contact.displayName} size={38} />
+                                    <span><strong>{contact.displayName}</strong><small>{contact.email || contact.phone || contact.company}</small></span>
+                                </button>;
+                            })}
+                        </div>)}
                     </div>
-                    <button className="contacts-new-btn" onClick={openNew}>
-                        <FiUserPlus size={15} /> New Contact
-                    </button>
-                    <button
-                        className="contacts-refresh-btn"
-                        onClick={refresh}
-                        title="Refresh"
-                    >
-                        <FiRefreshCw size={15} className={loading ? 'spin' : ''} />
-                    </button>
-                </div>
+                </section>
 
-                {error && <div role="alert">{error}</div>}
-                {loading ? (
-                    <div className="contacts-loading">Loading contacts…</div>
-                ) : filtered.length === 0 ? (
-                    <div className="contacts-empty">
-                        {search ? 'No contacts match your search.' : 'No contacts found. Add your first contact!'}
-                    </div>
-                ) : (
-                    <div className="contacts-grid">
-                        {filtered.map((contact) => (
-                            <div key={contact.uid || contact.email} className="contact-card">
-                                <div className="contact-avatar">
-                                    {(contact.firstName?.[0] ?? contact.displayName?.[0] ?? '?').toUpperCase()}
-                                </div>
-                                <div className="contact-info">
-                                    <div className="contact-name">{contact.displayName}</div>
-                                    {contact.title && <div className="contact-detail contact-detail--title">💼 {contact.title}</div>}
-                                    {contact.email && <div className="contact-detail">✉ {contact.email}</div>}
-                                    {contact.phone && <div className="contact-detail">📞 {contact.phone}</div>}
-                                    {contact.company && <div className="contact-detail">🏢 {contact.company}</div>}
-                                    {contact.birthday && (
-                                        <div className="contact-detail">🎂 {contact.birthday}</div>
-                                    )}
-                                    {(contact.city || contact.country) && (
-                                        <div className="contact-detail">
-                                            📍 {[contact.address, contact.city, contact.country].filter(Boolean).join(', ')}
-                                        </div>
-                                    )}
-                                    {contact.website && (
-                                        <div className="contact-detail">
-                                            🌐 <a href={contact.website} target="_blank" rel="noreferrer" className="contact-link">{contact.website}</a>
-                                        </div>
-                                    )}
-                                    {contact.notes && <div className="contact-detail contact-detail--notes">📝 {contact.notes}</div>}
-                                </div>
-                                <div className="contact-actions">
-                                    <button
-                                        className="contact-action-btn"
-                                        onClick={() => openEdit(contact)}
-                                        title="Edit"
-                                    >
-                                        <FiEdit2 size={14} />
-                                    </button>
-                                    <button
-                                        className="contact-action-btn contact-action-btn--danger"
-                                        onClick={() => handleDelete(contact)}
-                                        title="Delete"
-                                    >
-                                        <FiTrash2 size={14} />
-                                    </button>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                )}
+                <section className="contact-detail" aria-label={l('Contact details','Dettagli contatto','Kontaktdetails')}>
+                    {selected ? <>
+                        <div className="contact-tools">
+                            <button className="mc-icon mc-quiet contact-back" title={t('nav.contacts')} aria-label={t('nav.contacts')} onClick={() => setSelectedKey('')}><FiArrowLeft /></button>
+                            <button className="mc-btn" onClick={() => openEdit(selected)}><FiEdit2 aria-hidden="true" />{t('cal.edit')}</button>
+                            <button className="mc-icon mc-quiet mc-danger" title={t('contacts.delete')} aria-label={t('contacts.delete')} onClick={() => handleDelete(selected)}><FiTrash2 /></button>
+                        </div>
+                        <header className="contact-head">
+                            <Avatar name={selected.displayName} size={88} />
+                            <div><h2>{selected.displayName}</h2><p>{[selected.title, selected.company].filter(Boolean).join(' · ')}</p></div>
+                        </header>
+                        <dl>
+                            {fact(<FiMail aria-hidden="true" />, t('contacts.email'), selected.email)}
+                            {fact(<FiPhone aria-hidden="true" />, t('contacts.phone'), selected.phone)}
+                            {fact(<FiBriefcase aria-hidden="true" />, l('Company','Azienda','Firma'), selected.company)}
+                            {fact(<FiCalendar aria-hidden="true" />, l('Birthday','Compleanno','Geburtstag'), selected.birthday)}
+                            {fact(<FiMapPin aria-hidden="true" />, l('Address','Indirizzo','Adresse'), place)}
+                            {fact(<FiGlobe aria-hidden="true" />, l('Website','Sito web','Website'), website ? <a href={website} target="_blank" rel="noreferrer">{website}</a> : selected.website)}
+                            {fact(<FiFileText aria-hidden="true" />, l('Notes','Note','Notizen'), selected.notes)}
+                        </dl>
+                    </> : <div className="mc-empty">
+                        <img src={logo} alt="" />
+                        <p>{l('Select a contact','Seleziona un contatto','Kontakt auswählen')}</p>
+                        <small>{l('Their details will appear here.','Qui appariranno i suoi dettagli.','Die Details erscheinen hier.')}</small>
+                    </div>}
+                </section>
             </div>
         </div>
     );

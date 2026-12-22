@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import './CalSideBarComponent.css';
-import { FaPlus, FaChevronDown, FaChevronRight } from 'react-icons/fa';
+import { FiCheck, FiChevronDown, FiChevronRight, FiPlus } from 'react-icons/fi';
 import { useCalContext } from '../../contexts/cal/CalContext';
 import { useNotification } from '../../contexts/NotificationContext';
 import { dav, errorText, useDavText } from './davUi';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 const PRESET_COLORS = ['#e74c3c', '#3498db', '#2ecc71', '#f39c12', '#9b59b6', '#1abc9c', '#e67e22', '#34495e'];
 
@@ -11,6 +12,7 @@ export const CalSideBarComponent = () => {
     const { calendars, refresh } = useCalContext();
     const { addNotification } = useNotification();
     const l = useDavText();
+    const { t } = useLanguage();
 
     const [showNewCalForm, setShowNewCalForm] = useState(false);
     const [newCalName, setNewCalName] = useState('');
@@ -30,12 +32,12 @@ export const CalSideBarComponent = () => {
 
     const handleCreateCalendar = async () => {
         if (!newCalName.trim()) {
-            addNotification("Calendar", 'Please enter a calendar name.', 'error');
+            addNotification(t('nav.calendar'), l('Please enter a calendar name.','Inserisci un nome per il calendario.','Bitte einen Kalendernamen eingeben.'), 'error');
             return;
         }
         const group = grouped.find(g => JSON.stringify([g.accountEmail,g.accountHost]) === selectedAccountKey) ?? grouped[0];
         if (!group) {
-            addNotification("Calendar", 'Please select an account.', 'error');
+            addNotification(t('nav.calendar'), l('Please select an account.','Seleziona un account.','Bitte ein Konto auswählen.'), 'error');
             return;
         }
         setSaving(true);
@@ -45,12 +47,12 @@ export const CalSideBarComponent = () => {
                 displayName: newCalName.trim(),
                 color: newCalColor,
             });
-            addNotification("Calendar", `Calendar "${newCalName}" created!`, 'success');
+            addNotification(t('nav.calendar'), `${l('Calendar created','Calendario creato','Kalender erstellt')}: ${newCalName}`, 'success');
             setShowNewCalForm(false);
             setNewCalName('');
             refresh();
         } catch (e) {
-            addNotification("Calendar", errorText(e), 'error');
+            addNotification(t('nav.calendar'), errorText(e), 'error');
         }
         setSaving(false);
     };
@@ -58,12 +60,11 @@ export const CalSideBarComponent = () => {
     const grouped = calendars.getCalendarsGroupedByAccount();
 
     return (
-        <div className="cal-sidebar-container">
-            <h2 className="sidebar-title">{l('Calendars','Calendari','Kalender')}</h2>
-
-            <button className="add-event-button" onClick={() => setShowNewCalForm(!showNewCalForm)}>
-                <FaPlus /> {l('New Calendar','Nuovo calendario','Neuer Kalender')}
-            </button>
+        <aside className="mc-pane cal-pane" aria-label={l('Calendars','Calendari','Kalender')}>
+            <div className="cal-pane-head">
+                <h2 className="mc-pane-title">{l('Calendars','Calendari','Kalender')}</h2>
+                <button className="mc-icon mc-quiet" title={l('New calendar','Nuovo calendario','Neuer Kalender')} aria-label={l('New calendar','Nuovo calendario','Neuer Kalender')} aria-expanded={showNewCalForm} onClick={() => setShowNewCalForm(!showNewCalForm)}><FiPlus /></button>
+            </div>
 
             {showNewCalForm && (
                 <div className="new-cal-form">
@@ -72,11 +73,11 @@ export const CalSideBarComponent = () => {
                         aria-label={l('Calendar name','Nome calendario','Kalendername')} placeholder={l('Calendar name','Nome calendario','Kalendername')}
                         value={newCalName}
                         onChange={(e) => setNewCalName(e.target.value)}
-                        className="new-cal-input"
+                        className="mc-input"
                     />
                     {grouped.length > 1 && (
                         <select
-                            className="new-cal-input"
+                            className="mc-input"
                             aria-label={l('Account','Account','Konto')}
                             value={selectedAccountKey || JSON.stringify([grouped[0].accountEmail,grouped[0].accountHost])}
                             onChange={(e) => setSelectedAccountKey(e.target.value)}
@@ -95,20 +96,20 @@ export const CalSideBarComponent = () => {
                         {PRESET_COLORS.map((c) => (
                             <button
                                 key={c}
-                                className={`color-dot${newCalColor === c ? ' color-dot--selected' : ''}`}
+                                className="color-dot"
                                 style={{ background: c }}
                                 onClick={() => setNewCalColor(c)}
                                 type="button"
                                 aria-label={`${l('Color','Colore','Farbe')} ${c}`} aria-pressed={newCalColor === c}
-                            />
+                            >{newCalColor === c && <FiCheck aria-hidden="true" />}</button>
                         ))}
                     </div>
                     <div className="new-cal-actions">
-                        <button className="new-cal-save-btn" onClick={handleCreateCalendar} disabled={saving}>
-                            {saving ? 'Creating…' : 'Create'}
+                        <button className="mc-btn mc-primary" onClick={handleCreateCalendar} disabled={saving}>
+                            {l('Create','Crea','Erstellen')}
                         </button>
-                        <button className="new-cal-cancel-btn" onClick={() => setShowNewCalForm(false)}>
-                            Cancel
+                        <button className="mc-btn mc-quiet" onClick={() => setShowNewCalForm(false)}>
+                            {t('app.cancel')}
                         </button>
                     </div>
                 </div>
@@ -121,9 +122,10 @@ export const CalSideBarComponent = () => {
                     <div key={key} className="cal-account-section">
                         <button
                             className="cal-account-header"
+                            aria-expanded={!isCollapsed}
                             onClick={() => toggleAccountCollapse(key)}
                         >
-                            {isCollapsed ? <FaChevronRight size={10} /> : <FaChevronDown size={10} />}
+                            {isCollapsed ? <FiChevronRight /> : <FiChevronDown />}
                             <span className="cal-account-label">
                                 {group.accountLabel || group.accountEmail}
                             </span>
@@ -131,21 +133,12 @@ export const CalSideBarComponent = () => {
                         {!isCollapsed && (
                             <ul className="calendar-list">
                                 {group.entries.map(({ calendar, visibility }) => (
-                                    <li key={calendar.url} className="calendar-item">
-                                        <span
-                                            className="calendar-color-dot"
-                                            style={{ background: calendar.calendarColor ?? '#808080' }}
-                                        />
-                                        <label className="calendar-label">
-                                            {String(calendar.displayName ?? calendar.url)}
+                                    <li key={calendar.url}>
+                                        <label className="mc-nav-item">
+                                            <input type="checkbox" className="calendar-checkbox" style={{ '--dot': calendar.calendarColor?.slice(0,7) ?? '#808080' } as CSSProperties}
+                                                checked={visibility} onChange={() => calendars.setCalendarVisibility(calendar)} />
+                                            <span>{String(calendar.displayName ?? calendar.url)}</span>
                                         </label>
-                                        <input
-                                            type="checkbox"
-                                            aria-label={calendar.displayName}
-                                            checked={visibility}
-                                            onChange={() => calendars.setCalendarVisibility(calendar)}
-                                            className="calendar-checkbox"
-                                        />
                                     </li>
                                 ))}
                             </ul>
@@ -153,7 +146,7 @@ export const CalSideBarComponent = () => {
                     </div>
                 );
             })}
-        </div>
+        </aside>
     );
 };
 

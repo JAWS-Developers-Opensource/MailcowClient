@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
-import './ContactFormComponent.css';
+import { FiX } from 'react-icons/fi';
+import DesktopDialog from '../frame/DesktopDialog';
+import { useDavText } from '../cal/davUi';
+import { useLanguage } from '../../contexts/LanguageContext';
 import { Contact } from '../../types/contact.types';
 
 interface ContactFormProps {
@@ -15,6 +18,8 @@ const EMPTY: Omit<Contact, 'uid' | 'displayName'> = {
 };
 
 const ContactFormComponent: React.FC<ContactFormProps> = ({ initial, onSave, onCancel, saving }) => {
+    const { t } = useLanguage();
+    const l = useDavText();
     const [form, setForm] = useState<Omit<Contact, 'uid' | 'displayName'>>({
         ...EMPTY,
         firstName: initial?.firstName ?? '',
@@ -34,79 +39,44 @@ const ContactFormComponent: React.FC<ContactFormProps> = ({ initial, onSave, onC
     const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
         setForm((prev) => ({ ...prev, [key]: e.target.value }));
 
+    const heading = initial ? l('Edit contact','Modifica contatto','Kontakt bearbeiten') : t('contacts.newContact');
     return (
-        <div className="contact-form-overlay">
-            <div className="contact-form-modal">
-                <div className="contact-form-header">
-                    <h3>{initial?.firstName ? 'Edit Contact' : 'New Contact'}</h3>
-                    <button onClick={onCancel} className="contact-form-close">✕</button>
+        <DesktopDialog label={heading} onCancel={onCancel}>
+            <form onSubmit={event => { event.preventDefault(); onSave(form); }} noValidate>
+                <header className="mc-dialog-head">
+                    <h2>{heading}</h2>
+                    <button type="button" onClick={onCancel} className="mc-icon mc-quiet" title={t('app.close')} aria-label={t('app.close')}><FiX /></button>
+                </header>
+                <div className="mc-dialog-body">
+                    <div className="mc-form-row">
+                        <label className="mc-field">{t('contacts.firstName')}<input autoFocus type="text" value={form.firstName} onChange={set('firstName')} /></label>
+                        <label className="mc-field">{t('contacts.lastName')}<input type="text" value={form.lastName} onChange={set('lastName')} /></label>
+                    </div>
+                    <div className="mc-form-row">
+                        <label className="mc-field">{t('contacts.email')}<input type="email" value={form.email} onChange={set('email')} placeholder="name@example.com" /></label>
+                        <label className="mc-field">{t('contacts.phone')}<input type="tel" value={form.phone} onChange={set('phone')} /></label>
+                    </div>
+                    <div className="mc-form-row">
+                        <label className="mc-field">{l('Company','Azienda','Firma')}<input type="text" value={form.company} onChange={set('company')} /></label>
+                        <label className="mc-field">{l('Job title','Ruolo','Position')}<input type="text" value={form.title} onChange={set('title')} /></label>
+                    </div>
+                    <label className="mc-field">{l('Street address','Indirizzo','Straße')}<input type="text" value={form.address} onChange={set('address')} /></label>
+                    <div className="mc-form-row">
+                        <label className="mc-field">{l('City','Città','Ort')}<input type="text" value={form.city} onChange={set('city')} /></label>
+                        <label className="mc-field">{l('Country','Paese','Land')}<input type="text" value={form.country} onChange={set('country')} /></label>
+                    </div>
+                    <div className="mc-form-row">
+                        <label className="mc-field">{l('Birthday','Compleanno','Geburtstag')}<input type="date" value={form.birthday} onChange={set('birthday')} /></label>
+                        <label className="mc-field">{l('Website','Sito web','Website')}<input type="url" value={form.website} onChange={set('website')} placeholder="https://example.com" /></label>
+                    </div>
+                    <label className="mc-field">{l('Notes','Note','Notizen')}<textarea value={form.notes} onChange={set('notes')} rows={3} /></label>
                 </div>
-
-                <div className="contact-form-body">
-                    <div className="contact-form-row">
-                        <div className="contact-field">
-                            <label>First Name</label>
-                            <input type="text" value={form.firstName} onChange={set('firstName')} placeholder="First name" />
-                        </div>
-                        <div className="contact-field">
-                            <label>Last Name</label>
-                            <input type="text" value={form.lastName} onChange={set('lastName')} placeholder="Last name" />
-                        </div>
-                    </div>
-                    <div className="contact-field">
-                        <label>Job Title</label>
-                        <input type="text" value={form.title ?? ''} onChange={set('title')} placeholder="e.g. Software Engineer" />
-                    </div>
-                    <div className="contact-field">
-                        <label>Email</label>
-                        <input type="email" value={form.email} onChange={set('email')} placeholder="email@example.com" />
-                    </div>
-                    <div className="contact-form-row">
-                        <div className="contact-field">
-                            <label>Phone</label>
-                            <input type="tel" value={form.phone} onChange={set('phone')} placeholder="+1 234 567 890" />
-                        </div>
-                        <div className="contact-field">
-                            <label>Birthday</label>
-                            <input type="date" value={form.birthday ?? ''} onChange={set('birthday')} />
-                        </div>
-                    </div>
-                    <div className="contact-field">
-                        <label>Company</label>
-                        <input type="text" value={form.company} onChange={set('company')} placeholder="Company name" />
-                    </div>
-                    <div className="contact-field">
-                        <label>Street Address</label>
-                        <input type="text" value={form.address ?? ''} onChange={set('address')} placeholder="123 Main St" />
-                    </div>
-                    <div className="contact-form-row">
-                        <div className="contact-field">
-                            <label>City</label>
-                            <input type="text" value={form.city ?? ''} onChange={set('city')} placeholder="City" />
-                        </div>
-                        <div className="contact-field">
-                            <label>Country</label>
-                            <input type="text" value={form.country ?? ''} onChange={set('country')} placeholder="Country" />
-                        </div>
-                    </div>
-                    <div className="contact-field">
-                        <label>Website</label>
-                        <input type="url" value={form.website ?? ''} onChange={set('website')} placeholder="https://example.com" />
-                    </div>
-                    <div className="contact-field">
-                        <label>Notes</label>
-                        <textarea value={form.notes} onChange={set('notes')} placeholder="Notes…" rows={3} />
-                    </div>
-                </div>
-
-                <div className="contact-form-footer">
-                    <button className="contact-save-btn" onClick={() => onSave(form)} disabled={saving}>
-                        {saving ? 'Saving…' : 'Save'}
-                    </button>
-                    <button className="contact-cancel-btn" onClick={onCancel}>Cancel</button>
-                </div>
-            </div>
-        </div>
+                <footer className="mc-dialog-foot">
+                    <button type="button" className="mc-btn" onClick={onCancel}>{t('contacts.cancel')}</button>
+                    <button className="mc-btn mc-primary" disabled={saving}>{t('contacts.save')}</button>
+                </footer>
+            </form>
+        </DesktopDialog>
     );
 };
 

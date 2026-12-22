@@ -1,5 +1,5 @@
 import React from 'react';
-import './NewEventComponent.css';
+import { FiX } from 'react-icons/fi';
 import type { DavCollection as DAVCalendar, EventDraft } from '../../../../electron/core/davTypes';
 import { useLanguage } from '../../contexts/LanguageContext';
 import DesktopDialog from '../frame/DesktopDialog';
@@ -50,14 +50,14 @@ const NewEventComponent: React.FC<NewEventProps> = ({
     const heading = isEdit ? l('Edit event','Modifica evento','Termin bearbeiten') : t('cal.newEvent');
     return (
         <DesktopDialog label={heading} onCancel={closePopup}>
-            <div className="popup-container">
-                <div className="popup-header">
+            <>
+                <div className="mc-dialog-head">
                     <h2>{heading}</h2>
-                    <button className="cancel-btn" aria-label={t('cal.close')} onClick={closePopup}>✕</button>
+                    <button className="mc-icon mc-quiet" title={t('cal.close')} aria-label={t('cal.close')} onClick={closePopup}><FiX /></button>
                 </div>
 
-                <div className="fields">
-                    <div className="field">
+                <div className="mc-dialog-body">
+                    <div className="mc-field">
                         <label htmlFor="dav-title">{t('cal.title')} *</label>
                         <input
                             type="text"
@@ -67,7 +67,7 @@ const NewEventComponent: React.FC<NewEventProps> = ({
                         />
                     </div>
 
-                    <div className="field">
+                    <div className="mc-field">
                         <label htmlFor="dav-desc">{t('cal.description')}</label>
                         <textarea
                             id="dav-desc"
@@ -76,7 +76,7 @@ const NewEventComponent: React.FC<NewEventProps> = ({
                         />
                     </div>
 
-                    <div className="field">
+                    <div className="mc-field">
                         <label htmlFor="dav-location">{t('cal.location')}</label>
                         <input
                             type="text"
@@ -86,7 +86,7 @@ const NewEventComponent: React.FC<NewEventProps> = ({
                         />
                     </div>
 
-                    <div className="field">
+                    <div className="mc-field">
                         <label htmlFor="dav-collection">{t('cal.calendar')}</label>
                         <select
                             value={newEvent.calendarIndex}
@@ -102,8 +102,8 @@ const NewEventComponent: React.FC<NewEventProps> = ({
                         </select>
                     </div>
 
-                    <div className="checkbox-field">
-                        <label>
+                    <div>
+                        <label className="mc-check">
                             <input
                                 type="checkbox"
                                 checked={newEvent.allDay}
@@ -116,8 +116,8 @@ const NewEventComponent: React.FC<NewEventProps> = ({
                         </label>
                     </div>
 
-                    <div className="date-time-all-day">
-                        <div className="field">
+                    <div className="mc-form-row">
+                        <div className="mc-field">
                             <label htmlFor="dav-start">{t('cal.startDate')} *</label>
                             <input
                                 type="date" id="dav-start"
@@ -126,7 +126,7 @@ const NewEventComponent: React.FC<NewEventProps> = ({
                             />
                         </div>
                         {!newEvent.allDay && (
-                            <div className="field">
+                            <div className="mc-field">
                                 <label htmlFor="dav-start-time">{t('cal.startTime')}</label>
                                 <input
                                     type="time" id="dav-start-time"
@@ -135,7 +135,7 @@ const NewEventComponent: React.FC<NewEventProps> = ({
                                 />
                             </div>
                         )}
-                        <div className="field">
+                        <div className="mc-field">
                             <label htmlFor="dav-end">{t('cal.endDate')} {newEvent.allDay ? l('(exclusive)','(esclusa)','(exklusiv)') : '*'}</label>
                             <input
                                 type="date" id="dav-end"
@@ -144,7 +144,7 @@ const NewEventComponent: React.FC<NewEventProps> = ({
                             />
                         </div>
                         {!newEvent.allDay && (
-                            <div className="field">
+                            <div className="mc-field">
                                 <label htmlFor="dav-end-time">{t('cal.endTime')}</label>
                                 <input
                                     type="time" id="dav-end-time"
@@ -154,30 +154,24 @@ const NewEventComponent: React.FC<NewEventProps> = ({
                             </div>
                         )}
                         {!isEdit && <>
-                            <div className="field"><label htmlFor="dav-rule">{l('Repeat','Ripeti','Wiederholung')}</label>
+                            <div className="mc-field"><label htmlFor="dav-rule">{l('Repeat','Ripeti','Wiederholung')}</label>
                                 <select id="dav-rule" value={newEvent.recurrence} onChange={e => setNewEvent({...newEvent,recurrence:e.target.value as NewEventProps['newEvent']['recurrence']})}>
                                     {['','DAILY','WEEKLY','MONTHLY','YEARLY'].map((v,i) => <option key={v} value={v}>{[l('Never','Mai','Nie'),l('Daily','Giornaliera','Täglich'),l('Weekly','Settimanale','Wöchentlich'),l('Monthly','Mensile','Monatlich'),l('Yearly','Annuale','Jährlich')][i]}</option>)}
                                 </select></div>
-                            <div className="field"><label htmlFor="dav-alarm">{l('Reminder (minutes before)','Promemoria (minuti prima)','Erinnerung (Minuten vorher)')}</label>
+                            <div className="mc-field"><label htmlFor="dav-alarm">{l('Reminder (minutes before)','Promemoria (minuti prima)','Erinnerung (Minuten vorher)')}</label>
                                 <input id="dav-alarm" type="number" min={0} max={40320} value={newEvent.alarm} placeholder={l('Account default','Default account','Kontostandard')} onChange={e => setNewEvent({...newEvent,alarm:e.target.value})}/></div>
-                            {flatCalendars[newEvent.calendarIndex]?.calendar.scheduling && <div className="field"><label htmlFor="dav-invite">{l('Invite by email (comma-separated)','Invita via email (separati da virgola)','Teilnehmer (durch Kommas getrennt)')}</label>
+                            {flatCalendars[newEvent.calendarIndex]?.calendar.scheduling && <div className="mc-field"><label htmlFor="dav-invite">{l('Invite by email (comma-separated)','Invita via email (separati da virgola)','Teilnehmer (durch Kommas getrennt)')}</label>
                                 <input id="dav-invite" type="email" multiple value={newEvent.attendees} onChange={e => setNewEvent({...newEvent,attendees:e.target.value})}/></div>}
                         </>}
                     </div>
                 </div>
 
-                <div className="footer">
-                    <button className="add-event-btn" disabled={saving} onClick={handleSaveEvent}>
-                        {t(isEdit ? 'cal.save' : 'cal.create')}
-                    </button>
-                    {isEdit && onDelete && (
-                        <button className="delete-event-btn" disabled={saving} onClick={onDelete}>
-                            {t('cal.delete')}
-                        </button>
-                    )}
-                    <button className="cancel-footer-btn" onClick={closePopup}>{t('contacts.cancel')}</button>
+                <div className="mc-dialog-foot">
+                    {isEdit && onDelete && <button className="mc-btn mc-quiet mc-danger mc-push" disabled={saving} onClick={onDelete}>{t('cal.delete')}</button>}
+                    <button className="mc-btn" onClick={closePopup}>{t('contacts.cancel')}</button>
+                    <button className="mc-btn mc-primary" disabled={saving} onClick={handleSaveEvent}>{t(isEdit ? 'cal.save' : 'cal.create')}</button>
                 </div>
-            </div>
+            </>
         </DesktopDialog>
     );
 };

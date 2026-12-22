@@ -1,2 +1,3 @@
-.loading-container { display:flex; flex-direction:column; gap:18px; align-items:center; justify-content:center; position:fixed; inset:0; z-index:20; background:var(--background-color); color:var(--text-muted); }
-.loading-container img { width:52px; height:52px; object-fit:contain; }
+.loading-container { display: flex; flex-direction: column; gap: 18px; align-items: center; justify-content: center; position: fixed; inset: 0; z-index: 20; background: var(--canvas); color: var(--text-2); }
+.loading-container img { width: 76px; height: 76px; object-fit: contain; animation: mc-graze 1.6s ease-in-out infinite alternate; }
+@keyframes mc-graze { to { transform: translateY(6px) rotate(-3deg); } }

@@ -7,14 +7,15 @@
     gap: 4px 18px;
     min-height: var(--demo-height);
     padding: 5px 16px;
-    background: #19364c;
+    background: #151a17;
     color: #fff;
-    font: 14px/1.35 system-ui, sans-serif;
+    font-size: 13px;
+    line-height: 1.35;
 }
 .preview-banner strong { font-weight: 750; }
 .preview-banner label { display: flex; gap: 8px; align-items: center; margin-inline-start: auto; }
-.preview-banner select { padding: 4px; background: #fff; color: #172f45; border: 1px solid #fff; border-radius: 3px; }
-.preview-banner select:focus-visible { outline: 3px solid #ffee7c; outline-offset: 2px; }
+.preview-banner select { padding: 4px; background: #fff; color: #151a17; border: 1px solid #fff; border-radius: 3px; }
+.preview-banner select:focus-visible { outline: 3px solid #ffc629; outline-offset: 2px; }
 .preview-account-notice { margin: 3rem auto; max-width: 40rem; padding: 1rem; }
 .preview-app { transform: translateZ(0); height: calc(100dvh - var(--demo-height)); overflow: auto; }
 .preview-app .frame { height: 100%; }

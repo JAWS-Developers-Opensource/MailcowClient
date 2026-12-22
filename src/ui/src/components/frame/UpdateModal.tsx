@@ -7,7 +7,7 @@ export default function UpdateModal({ currentVersion, latestVersion, releaseName
     const allowed = /^https:\/\/github\.com\/JAWS-Developers-Opensource\/MailcowClient\/releases(?:\/[\w./%-]*)?$/i.test(releaseUrl);
     return <DesktopDialog label={t('app.update')} onCancel={onDismiss} className="update-modal">
         <header className="mc-dialog-head"><h2>{t('app.update')}</h2></header>
-        <div className="update-body"><p>{t('app.current')}: {currentVersion} · {t('app.latest')}: {latestVersion}</p>
+        <div className="mc-dialog-body update-body"><p>{t('app.current')}: {currentVersion} · {t('app.latest')}: {latestVersion}</p>
             {releaseName && <strong>{releaseName}</strong>}{releaseNotes && <details><summary>{t('app.changes')}</summary><pre>{releaseNotes}</pre></details>}
         </div>
         <footer className="mc-dialog-foot"><button className="mc-btn" onClick={onDismiss}>{t('app.later')}</button>{allowed && <a className="mc-btn mc-primary" href={releaseUrl} target="_blank" rel="noopener noreferrer">{t('app.release')}</a>}</footer>

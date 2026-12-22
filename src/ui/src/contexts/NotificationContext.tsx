@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react';
 import { NotificationContextProps } from '../types/notification.types';
+import { FiAlertCircle, FiCheck, FiInfo, FiX } from 'react-icons/fi';
 import './NotificationContext.css';
 
 const NotificationContext = createContext<NotificationContextProps | undefined>(undefined);
@@ -45,16 +46,16 @@ const NotificationItem: React.FC<{ notif: NotifEntry; onClose: (id: number) => v
         return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
     }, []);
 
-    const icon = notif.type === 'success' ? '✓' : notif.type === 'error' ? '✕' : 'ℹ';
+    const icon = notif.type === 'success' ? <FiCheck /> : notif.type === 'error' ? <FiAlertCircle /> : <FiInfo />;
 
     return (
         <div className={`mc-notif mc-notif--${notif.type}${exiting ? ' mc-notif--exit' : ''}`}>
-            <div className="mc-notif-icon">{icon}</div>
+            <div className="mc-notif-icon" aria-hidden="true">{icon}</div>
             <div className="mc-notif-body">
                 {notif.title && <div className="mc-notif-title">{notif.title}</div>}
                 <div className="mc-notif-message">{notif.message}</div>
             </div>
-            <button className="mc-notif-close" onClick={doClose} aria-label="Close">✕</button>
+            <button className="mc-icon mc-quiet" onClick={doClose} aria-label="Close"><FiX /></button>
             <div className="mc-notif-progress">
                 <div className="mc-notif-bar" style={{ width: `${progress}%` }} />
             </div>
@@ -78,7 +79,7 @@ const NotificationProvider = ({ children }: { children: ReactNode }) => {
     return (
         <NotificationContext.Provider value={{ addNotification }}>
             {children}
-            <div className="mc-notif-container">
+            <div className="mc-notif-container" role="status">
                 {notifications.map((n) => (
                     <NotificationItem key={n.id} notif={n} onClose={removeNotification} />
                 ))}

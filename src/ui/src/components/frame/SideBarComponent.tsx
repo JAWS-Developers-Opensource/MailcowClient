@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { FiMail, FiCalendar, FiUsers, FiSettings, FiPlus, FiLogOut, FiCheck } from 'react-icons/fi';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useAuth } from '../../contexts/AuthContext';
+import Avatar from './Avatar';
 import logo from '../../../images/desktopIcon.png';
 import './SideBarComponent.css';
 
@@ -43,12 +44,12 @@ export default function Sidebar() {
             </NavLink>)}</div>
         <div className="rail-account" ref={panel}>
             <button type="button" ref={toggle} className="mc-icon mc-quiet rail-switch" aria-label={t('nav.accounts')} title={t('nav.accounts')} aria-expanded={open} onClick={() => setOpen(!open)}>
-                <span className="mc-avatar">{account?.email.charAt(0).toUpperCase() || '•'}</span>
+                <Avatar name={account?.email || '•'} />
             </button>
             {open && <section className="account-flyout" aria-label={t('nav.accounts')}>
                 <h2>{t('nav.accounts')}</h2>
                 {(accounts.length ? accounts : account ? [account] : []).map(a => <button key={a.id} className="account-row" disabled={busy || account?.id === a.id} onClick={() => run(() => switchAccount(a.id))}>
-                    <span className="mc-avatar">{a.email.charAt(0).toUpperCase()}</span><span>{a.email}<small>{a.host}</small></span>{account?.id === a.id && <FiCheck />}
+                    <Avatar name={a.email} /><span>{a.email}<small>{a.host}</small></span>{account?.id === a.id && <FiCheck />}
                 </button>)}
                 {failed && <p role="alert" className="mc-error">{t('app.accountError')}</p>}
                 <button className="mc-btn mc-quiet" onClick={() => { setOpen(false); navigate('/auth?add=1'); }}><FiPlus />{t('nav.addAccount')}</button>

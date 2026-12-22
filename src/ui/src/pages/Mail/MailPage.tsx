@@ -4,7 +4,8 @@ import ComposeEmailComponent from '../../components/email/ComposeEmailComponent'
 import './MailPage.css';
 import { useLanguage } from '../../contexts/LanguageContext';
 import type { ImapEmail, MailAttachment, MailFolder } from '../../types/mail.types';
-import { FiRefreshCw, FiEdit, FiChevronRight, FiChevronDown, FiMail, FiFolder, FiArrowLeft, FiTrash2, FiInbox, FiFileText, FiArchive, FiAlertCircle, FiSend, FiDownload, FiFlag } from 'react-icons/fi';
+import { FaFlag } from 'react-icons/fa';
+import { FiRefreshCw, FiEdit, FiChevronRight, FiChevronDown, FiFolder, FiArrowLeft, FiTrash2, FiInbox, FiFileText, FiArchive, FiAlertCircle, FiSend, FiPaperclip } from 'react-icons/fi';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLocation } from 'react-router-dom';
 import MailSearch from './MailSearch';
@@ -12,6 +13,8 @@ import PaneSeparator, { usePaneWidth } from './PaneSeparator';
 import { useMailbox } from './useMailbox';
 import { threadMessages, messageDate, senderName, humanSize } from '../../components/email/messagePresentation';
 import DesktopDialog from '../../components/frame/DesktopDialog';
+import Avatar from '../../components/frame/Avatar';
+import logo from '../../../images/desktopIcon.png';
 
 // ── Folder tree helpers ───────────────────────────────────────────────────────
 type FolderNode = { name: string; label: string; role?:MailFolder['role']; selectable:boolean; children: FolderNode[] };
@@ -84,7 +87,7 @@ const FolderTree: React.FC<{
     });
 
     return (
-        <ul className="folder-tree" style={{ paddingLeft: depth === 0 ? 0 : 12 }}>
+        <ul className="folder-tree" style={{ paddingLeft: depth === 0 ? 0 : 14 }}>
             {nodes.map((node) => {
                 const hasChildren = node.children.length > 0;
                 const isOpen = open[node.name] ?? depth === 0;
@@ -92,15 +95,13 @@ const FolderTree: React.FC<{
                 const Icon = node.role ? ({inbox:FiInbox,sent:FiSend,drafts:FiFileText,trash:FiTrash2,junk:FiAlertCircle,archive:FiArchive})[node.role] : FiFolder;
                 return (
                     <li key={node.name}>
-                        <div className={`folder-item${isSelected ? ' folder-item--active' : ''}`}>
-                            {hasChildren ? (
+                        <div className="folder-item">
+                            <button className={`mc-nav-item${isSelected ? ' mc-nav-item--active' : ''}`} disabled={!node.selectable} aria-current={isSelected ? 'page' : undefined} onClick={() => onSelect(node.name)}><Icon aria-hidden="true"/><span>{node.label}</span></button>
+                            {hasChildren && (
                                 <button className="folder-expand-btn" aria-expanded={isOpen} aria-label={node.label} onClick={() => setOpen(prev => ({...prev,[node.name]:!isOpen}))}>
-                                    {isOpen ? <FiChevronDown size={10} /> : <FiChevronRight size={10} />}
+                                    {isOpen ? <FiChevronDown /> : <FiChevronRight />}
                                 </button>
-                            ) : (
-                                <span className="folder-expand-placeholder" />
                             )}
-                            <button className="folder-open" disabled={!node.selectable} aria-current={isSelected ? 'page' : undefined} onClick={() => onSelect(node.name)}><Icon aria-hidden="true"/><span className="folder-label">{node.label}</span></button>
                         </div>
                         {hasChildren && isOpen && (
                             <FolderTree nodes={node.children} selected={selected} onSelect={onSelect} depth={depth + 1} />
@@ -129,8 +130,8 @@ const MailPage: React.FC = () => {
     const currentFolder = box.folders.find(f => f.path === selectedFolder);
     const folderTree = useMemo(() => buildFolderTree(box.folders,t), [box.folders,t]);
     const conversations = useMemo(() => groupIntoConversations(emails), [emails]);
-    const folderPane=usePaneWidth('mc_folder_width',204,145,320);
-    const listPane=usePaneWidth('mc_list_width',312,220,460);
+    const folderPane=usePaneWidth('mc_folder_width',212,160,320);
+    const listPane=usePaneWidth('mc_list_width',340,260,480);
     const location=useLocation();
     const handledLocation=useRef('');
     const reader=useRef<HTMLDivElement>(null);
@@ -188,50 +189,44 @@ const MailPage: React.FC = () => {
 
     const handleRefresh = box.refresh;
 
+    const isFlagged = !!selectedMessage?.flags.includes('\\Flagged');
+    const backButton = <button className="mc-icon mc-quiet reader-back" aria-label={t('mail.back')} title={t('mail.back')} onClick={() => {
+        box.clear(); document.querySelector<HTMLElement>(`[data-message-uid="${selectedUid}"]`)?.focus();
+    }}><FiArrowLeft/></button>;
+
     return (
-        <div className={`mail-workspace${selectedUid ? ' has-reader' : ''}${folderOpen ? ' show-folders' : ''}`} style={{'--folder-width':`${folderPane.width}px`,'--list-width':`${listPane.width}px`} as React.CSSProperties}>
-            <header className="mail-workspace-header">
-                <div className="mail-heading"><span className="workspace-eyebrow">Mailcow · {t('app.workspace')}</span><h1>{t('nav.mail')}</h1></div>
-                <MailSearch key={selectedFolder} onSearch={box.setSearch} />
-                <button className="mc-btn mc-primary mobile-compose" onClick={() => setShowCompose(true)}><FiEdit />{t('mail.compose')}</button>
-            </header>
-            {offline && <div role="status" className="mail-status">{t('mail.offline')}</div>}
-            {(box.actionErr || attachmentError) && <div role="alert" className="mc-error">{t('mail.actionError')}</div>}
-            <div className="mail-page">
+        <div className={`mc-workspace mail-workspace${selectedUid ? ' has-reader' : ''}${folderOpen ? ' show-folders' : ''}`} style={{'--folder-width':`${folderPane.width}px`,'--list-width':`${listPane.width}px`} as React.CSSProperties}>
             {/* ── Folder sidebar ─────────────────────────────────── */}
-            <aside className="mail-folders" id="mail-folders" aria-label={t('mail.folders')}>
-                <div className="folder-account"><span className="mc-avatar">{accountEmail.charAt(0).toUpperCase()}</span><strong title={accountEmail}>{accountEmail}</strong></div>
-                <div className="mail-compose-area">
-                    <button className="compose-btn" onClick={() => setShowCompose(true)}>
-                        <FiEdit size={13} /> {t('mail.compose')}
-                    </button>
-                </div>
-                <div className="folder-section-label">{t('mail.folders')}</div>
-                <div className="folder-tree-scroll">
-                    {box.folderErr && <div className="mc-error" role="alert">{t('mail.folderError')} <button className="mc-btn" onClick={box.refresh}>{t('app.retry')}</button></div>}
-                    <FolderTree
-                        nodes={folderTree}
-                        selected={selectedFolder}
-                        onSelect={handleFolderChange}
-                    />
-                </div>
+            <aside className="mc-pane mail-folders" id="mail-folders" aria-label={t('mail.folders')}>
+                <button className="mc-btn mc-primary mc-pane-primary" onClick={() => setShowCompose(true)}><FiEdit aria-hidden="true"/>{t('mail.compose')}</button>
+                <h2 className="mc-pane-title" title={accountEmail}>{accountEmail}</h2>
+                {box.folderErr && <div className="mc-error" role="alert">{t('mail.folderError')} <button className="mc-btn" onClick={box.refresh}>{t('app.retry')}</button></div>}
+                <FolderTree nodes={folderTree} selected={selectedFolder} onSelect={handleFolderChange} />
             </aside>
             <PaneSeparator label={t('mail.foldersWidth')} controls="mail-folders" {...folderPane} />
 
+            <div className="mc-sheet mail-sheet">
             {/* ── Email list ─────────────────────────────────────── */}
-            <section className="email-list-container" id="mail-list" aria-label={t('mail.messagesLabel')} onScroll={handleScroll}>
-                <div className="email-list-toolbar">
-                    <button className="mc-icon mobile-folders" aria-expanded={folderOpen} aria-controls="mail-folders" aria-label={t('mail.folders')} onClick={() => setFolderOpen(!folderOpen)}><FiFolder /></button>
-                    <h2 className="email-list-folder-name">{folderLabel}</h2>
-                    <button className="mc-icon mc-quiet" onClick={handleRefresh} title={t('mail.refresh')} aria-label={t('mail.refresh')}>
-                        <FiRefreshCw size={13} className={emailsLoading ? 'spin' : ''} />
-                    </button>
-                </div>
-                {box.listErr && <div role="alert" className="mc-error">{t('mail.listError')} <button className="mc-btn" onClick={() => void box.load(box.next)}>{t('app.retry')}</button></div>}
+            <section className="email-list-container" id="mail-list" aria-label={t('mail.messagesLabel')}>
+                <header className="email-list-head">
+                    <div className="email-list-toolbar">
+                        <button className="mc-icon mc-quiet mobile-folders" aria-expanded={folderOpen} aria-controls="mail-folders" aria-label={t('mail.folders')} onClick={() => setFolderOpen(!folderOpen)}><FiFolder /></button>
+                        <h1>{folderLabel}</h1>
+                        <button className="mc-icon mc-quiet" onClick={handleRefresh} title={t('mail.refresh')} aria-label={t('mail.refresh')}>
+                            <FiRefreshCw className={emailsLoading ? 'spin' : ''} />
+                        </button>
+                        <button className="mc-icon mc-btn mc-primary mobile-compose" aria-label={t('mail.compose')} onClick={() => setShowCompose(true)}><FiEdit /></button>
+                    </div>
+                    <MailSearch key={selectedFolder} onSearch={box.setSearch} />
+                </header>
+                {offline && <div role="status" className="mail-status">{t('mail.offline')}</div>}
+                {(box.actionErr || attachmentError) && <div role="alert" className="mc-error mail-alert">{t('mail.actionError')}</div>}
+                {box.listErr && <div role="alert" className="mc-error mail-alert">{t('mail.listError')} <button className="mc-btn" onClick={() => void box.load(box.next)}>{t('app.retry')}</button></div>}
+                <div className="email-list-scroll" onScroll={handleScroll}>
                 {emailsLoading && !emails.length ? (
-                    <div role="status" className="email-list-loading">{t('mail.loadingEmails')}</div>
+                    <div role="status" className="email-list-skeleton"><span className="mc-sr">{t('mail.loadingEmails')}</span>{[0,1,2,3,4].map(i => <i key={i}/>)}</div>
                 ) : !emails.length && (box.listErr || box.next) ? null : !emails.length && Object.keys(box.search).length ? (
-                    <p className="email-list-empty">{t('mail.noResults')}</p>
+                    <p className="email-list-note">{t('mail.noResults')}</p>
                 ) : (
                     <ConversationList
                         conversations={conversations}
@@ -241,36 +236,28 @@ const MailPage: React.FC = () => {
                     />
                 )}
                 {emailsLoading && emails.length > 0 && (
-                    <div role="status" className="email-list-loading-more">{t('mail.loadingMore')}</div>
+                    <div role="status" className="email-list-note">{t('mail.loadingMore')}</div>
                 )}
                 {box.next && !emailsLoading && !box.listErr && <button className="mc-btn mail-load-more" onClick={() => void box.load(box.next)}>{t('mail.more')}</button>}
+                </div>
             </section>
             <PaneSeparator label={t('mail.listWidth')} controls="mail-list" {...listPane} />
 
             {/* ── Email body ─────────────────────────────────────── */}
             <div className="selected-email-container" ref={reader} role="region" aria-label={t('mail.reader')} tabIndex={-1}>
-                {selectedUid && <div className="reader-meta">
-                    <button className="mc-btn mc-quiet reader-back" onClick={() => {
-                        box.clear(); document.querySelector<HTMLElement>(`[data-message-uid="${selectedUid}"]`)?.focus();
-                    }}><FiArrowLeft/>{t('mail.back')}</button>
-                    {selectedMessage && <button className="mc-icon mc-quiet" aria-label={t(selectedMessage.flags.includes('\\Flagged') ? 'mail.unflag':'mail.flag')} onClick={() => void box.mutate(selectedUid,'flagged',!selectedMessage.flags.includes('\\Flagged'))}><FiFlag /></button>}
-                </div>}
-                {box.bodyErr && box.selection ? <div role="alert" className="mc-error">{t('mail.bodyError')} <button className="mc-btn" onClick={() => void box.read(box.selection!)}>{t('app.retry')}</button></div> : selectedEmailBody ? (<>
-                    <div className="reader-envelope">
-                        <strong>{senderName(selectedEmailBody.from || '')}</strong>
-                        <span>{selectedEmailBody.from}</span><span>{t('mail.to')}: {selectedEmailBody.to}</span>
-                        {selectedEmailBody.cc && <span>{t('compose.cc')}: {selectedEmailBody.cc}</span>}
-                        {selectedEmailBody.date && <time dateTime={selectedEmailBody.date}>{messageDate(selectedEmailBody.date,language,true)}</time>}
-                    </div>
-                    {!!selectedEmailBody.attachments?.length && <div className="reader-attachments" aria-label={t('mail.attachments')}>{selectedEmailBody.attachments.map(item =>
-                        <button key={item.id} className="mc-btn" onClick={() => void saveAttachment(item)} title={t('mail.saveAttachment')}><FiDownload />{item.filename} · {humanSize(item.size,language)}</button>)}</div>}
+                {box.bodyErr && box.selection ? <><div className="reader-toolbar">{backButton}</div><div role="alert" className="mc-error mail-alert">{t('mail.bodyError')} <button className="mc-btn" onClick={() => void box.read(box.selection!)}>{t('app.retry')}</button></div></> : selectedEmailBody ? (<>
                     <SelectedEmail
                         key={`${selectedFolder}:${selectedUid}`}
                         email={selectedEmailBody}
+                        leading={backButton}
                         folder={selectedFolder}
                         mailbox={accountEmail}
                         host={accountHost}
                         folders={folders}
+                        flagged={isFlagged}
+                        onFlag={selectedMessage && selectedUid !== undefined
+                            ? () => void box.mutate(selectedUid,'flagged',!isFlagged)
+                            : undefined}
                         onDelete={selectedUid !== undefined
                             ? () => handleDeleteEmail({ uid: selectedUid })
                             : undefined}
@@ -280,14 +267,15 @@ const MailPage: React.FC = () => {
                         onMarkUnread={selectedUid !== undefined
                             ? () => handleMarkUnread(selectedUid)
                             : undefined}
-                    /></>
-                ) : selectedUid ? <p role="status" className="email-list-loading">{t('mail.loadingEmails')}</p> : (
-                    <div className="no-email-div">
-                        <div className="no-email-placeholder">
-                            <span className="no-email-icon"><FiMail aria-hidden="true"/></span>
-                            <p>{t('mail.noEmailSelected')}</p>
-                            <small>{t('mail.readerHint')}</small>
-                        </div>
+                    />
+                    {!!selectedEmailBody.attachments?.length && <div className="reader-attachments" role="group" aria-label={t('mail.attachments')}>{selectedEmailBody.attachments.map(item =>
+                        <button key={item.id} className="mc-btn" onClick={() => void saveAttachment(item)} title={t('mail.saveAttachment')}><FiPaperclip aria-hidden="true"/><span>{item.filename}</span><small>{humanSize(item.size,language)}</small></button>)}</div>}
+                    </>
+                ) : selectedUid ? <><div className="reader-toolbar">{backButton}</div><p role="status" className="email-list-note">{t('mail.loadingEmails')}</p></> : (
+                    <div className="mc-empty">
+                        <img src={logo} alt="" />
+                        <p>{t('mail.noEmailSelected')}</p>
+                        <small>{t('mail.readerHint')}</small>
                     </div>
                 )}
             </div>
@@ -298,13 +286,34 @@ const MailPage: React.FC = () => {
             )}
             {confirmUid !== undefined && <DesktopDialog label={t('mail.permanent')} onCancel={() => setConfirmUid(undefined)}>
                 <header className="mc-dialog-head"><h2>{t('mail.permanent')}</h2></header>
-                <p className="delete-warning">{t('mail.cannotUndo')}</p><footer className="mc-dialog-foot">
+                <div className="mc-dialog-body"><p>{t('mail.cannotUndo')}</p></div><footer className="mc-dialog-foot">
                     <button className="mc-btn" onClick={() => setConfirmUid(undefined)}>{t('app.cancel')}</button>
                     <button className="mc-btn mc-danger" onClick={() => {void box.mutate(confirmUid,'trash',true);setConfirmUid(undefined);}}>{t('mail.delete')}</button>
                 </footer>
             </DesktopDialog>}
         </div>
     );
+};
+
+// ── Message row ───────────────────────────────────────────────────────────────
+const MessageRow = ({ message, unread, flagged, count = 1, nested = false }: { message: ImapEmail; unread: boolean; flagged: boolean; count?: number; nested?: boolean }) => {
+    const { t,language } = useLanguage();
+    const sender = senderName(message.from) || t('mail.unknown');
+    return <>
+        <Avatar name={sender} size={nested ? 28 : 38} />
+        <span className="email-content">
+            <span className="email-line">
+                <span className="email-from">{sender}</span>
+                {count > 1 && <span className="conv-count">{count}<span className="mc-sr"> {t('mail.messages')}</span></span>}
+                <time dateTime={message.date}>{messageDate(message.date,language)}</time>
+            </span>
+            {!nested && <span className="email-line">
+                <span className="email-subject">{message.subject || t('mail.noSubject')}</span>
+                {flagged && <span className="email-flag"><FaFlag aria-hidden="true"/><span className="mc-sr">{t('mail.flagged')}</span></span>}
+            </span>}
+        </span>
+        {unread && <span className="unread-dot"><span className="mc-sr">{t('mail.unread')}</span></span>}
+    </>;
 };
 
 // ── Conversation list component ───────────────────────────────────────────────
@@ -314,11 +323,11 @@ const ConversationList: React.FC<{
     onSelectEmail: (email: ImapEmail) => void;
     onDeleteEmail: (email: ImapEmail) => void;
 }> = ({ conversations, selectedUid, onSelectEmail, onDeleteEmail }) => {
-    const { t,language } = useLanguage();
+    const { t } = useLanguage();
     const [expandedConv, setExpandedConv] = useState<Set<string>>(new Set());
 
     if (!conversations.length) {
-        return <div className="email-list-empty">{t('mail.noMessages')}</div>;
+        return <div className="mc-empty"><p>{t('mail.noMessages')}</p><small>{t('mail.emptyHint')}</small></div>;
     }
 
     return (
@@ -350,29 +359,12 @@ const ConversationList: React.FC<{
                                 }
                             }}
                         >
-                            <div className="email-content">
-                                <div className="email-header">
-                                    <div className="email-header-left">
-                                        <h4 className={isUnread ? 'email-subject-unread' : ''}>{conv.subject || t('mail.noSubject')}</h4>
-                                        <p className="email-from">
-                                            {conv.messages.length > 1
-                                                ? `${conv.messages.length} ${t('mail.messages')} · ${conv.latest.from}`
-                                                : conv.latest.from}
-                                        </p>
-                                    </div>
-                                    <div className="email-header-right">
-                                        <small>{messageDate(conv.latest.date,language)}</small>
-                                        {isUnread && <span className="unread-dot" aria-label={t('mail.unread')} />}
-                                        {conv.messages.length > 1 && (
-                                            <span className="conv-count">{conv.messages.length}</span>
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
+                            <MessageRow message={conv.latest} unread={isUnread} flagged={conv.messages.some(m => m.flags.includes('\\Flagged'))} count={conv.messages.length} />
                         </button>
                         {isSingle && <div className="email-actions">
                                 <button
-                                    className="action-delete"
+                                    className="mc-icon mc-danger"
+                                    title={t('mail.delete')}
                                     aria-label={t('mail.delete')}
                                     onClick={(e) => { e.stopPropagation(); onDeleteEmail(conv.latest); }}
                                 >
@@ -388,17 +380,7 @@ const ConversationList: React.FC<{
                                 className={`email-item email-item--nested${msg.uid === selectedUid ? ' email-item--selected' : ''}${!msg.flags.includes('\\Seen') ? ' email-item--unread' : ''}`}
                                 onClick={() => onSelectEmail(msg)}
                             >
-                                <div className="email-content">
-                                    <div className="email-header">
-                                        <div className="email-header-left">
-                                            <p className="email-from" style={{ fontWeight: !msg.flags.includes('\\Seen') ? 700 : 400 }}>{msg.from}</p>
-                                        </div>
-                                        <div className="email-header-right">
-                                            <small>{messageDate(msg.date,language)}</small>
-                                            {!msg.flags.includes('\\Seen') && <span className="unread-dot" />}
-                                        </div>
-                                    </div>
-                                </div>
+                                <MessageRow message={msg} unread={!msg.flags.includes('\\Seen')} flagged={msg.flags.includes('\\Flagged')} nested />
                             </button>
                         ))}
                     </div>
