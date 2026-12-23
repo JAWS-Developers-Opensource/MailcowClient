@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 type EventSpec = string | string[] | Record<string, unknown>;
 type Step = { uses?: string; run?: string; with?: Record<string, unknown> };
-type Job = { uses?: string; steps?: Step[]; permissions?: Record<string, string>; needs?: string | string[]; if?: string; name?: string; environment?: string };
+type Job = { uses?: string; steps?: Step[]; permissions?: Record<string, string>; needs?: string | string[]; if?: string; 'continue-on-error'?: string; outputs?: Record<string, string>; name?: string; environment?: string };
 type Workflow = { on: EventSpec; permissions?: Record<string, string>; jobs: Record<string, Job> };
 
 const directory = new URL('../.github/workflows/', import.meta.url);
@@ -18,7 +18,7 @@ function events(spec: EventSpec): string[] {
 }
 
 describe('repository automation boundaries', () => {
-    it('never packages from a push, tag or pull request and never publishes a release', () => {
+    it('never packages from a push, tag or pull request and only Desktop Build may draft a release', () => {
         const violations: string[] = [];
         for (const { name, workflow, text } of workflows) {
             const triggers = events(workflow.on);
@@ -26,10 +26,13 @@ describe('repository automation boundaries', () => {
                 && !(triggers.length === 1 && triggers[0] === 'workflow_dispatch')) {
                 violations.push(`${name}: installer jobs reachable from ${triggers.join(', ')}`);
             }
-            if (/(?:softprops\/action-gh-release|ncipollo\/release-action|actions\/create-release)@|\bgh release (?:create|upload)\b/.test(text)) {
+            const drafts = name === 'desktop-build.yml';
+            if (/(?:softprops\/action-gh-release|ncipollo\/release-action|actions\/create-release)@|\bgh release (?:upload|edit)\b/.test(text)
+                || (!drafts && /\bgh release create\b/.test(text))) {
                 violations.push(`${name}: release publication`);
             }
-            if ([workflow.permissions, ...Object.values(workflow.jobs).map(job => job.permissions)]
+            if ([workflow.permissions, ...Object.entries(workflow.jobs)
+                .filter(([id]) => !(drafts && id === 'release')).map(([, job]) => job.permissions)]
                 .some(permissions => permissions?.contents === 'write')) {
                 violations.push(`${name}: repository contents write permission`);
             }
@@ -87,6 +90,24 @@ describe('repository automation boundaries', () => {
             expect(days).toBeGreaterThan(0);
             expect(days).toBeLessThanOrEqual(3);
         }
+    });
+
+    it('drafts a release of all platforms when at most macOS failed', () => {
+        const { build, release } = workflows.find(({ name }) => name === 'desktop-build.yml')!.workflow.jobs;
+        expect(build['continue-on-error']).toBe("${{ matrix.platform == 'macos' && inputs.platform == 'all' }}");
+        expect(Object.keys(build.outputs ?? {}).sort()).toEqual(['linux', 'windows']);
+        expect(release.if).toContain('!cancelled()');
+        expect(release.if).toContain("inputs.platform == 'all'");
+        expect(release.if).toContain('github.ref_name == github.event.repository.default_branch');
+        for (const platform of ['windows', 'linux']) expect(release.if).toContain(`needs.build.outputs.${platform} == 'true'`);
+        expect(release.if).not.toContain('macos');
+        // The only job with a write token must not execute repository code, and people publish the draft.
+        const steps = release.steps ?? [];
+        expect(steps.map(step => step.uses?.split('@')[0]).filter(Boolean)).toEqual(['actions/download-artifact']);
+        const commands = steps.map(step => step.run ?? '').join('\n');
+        expect(commands.match(/gh release create/g)).toHaveLength(1);
+        expect(commands).toMatch(/gh release create .*--draft\b/);
+        expect(commands).not.toMatch(/\bnpm\b/);
     });
 
     it('runs the required CI aggregate on unfiltered PRs and includes every CI job', () => {
