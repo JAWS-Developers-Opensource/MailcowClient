@@ -22,7 +22,7 @@ npm ci
 
 ## Build Commands
 
-### Windows (x64) — `.exe` Portable + `.msi` Installer
+### Windows (x64) — `.exe` Installer + Portable
 
 Run on a Windows host **or** in a Windows container / GitHub Actions runner:
 
@@ -32,9 +32,9 @@ npm run dist:win
 
 Produces files in `dist/`:
 - `Mailcow Client <version>.exe` — standalone portable executable
-- `Mailcow Client <version>.msi` — Windows Installer package
+- `Mailcow Client Setup <version>.exe` — installer: choose the folder, and whether to install for you or for everyone. Its images and welcome page are in `installer/`.
 
-### Linux (x64) — AppImage
+### Linux (x64) — DEB
 
 Run on a Linux host:
 
@@ -42,13 +42,10 @@ Run on a Linux host:
 npm run dist:linux
 ```
 
-Produces `dist/Mailcow Client-<version>.AppImage`.
-
-Make it executable and run it directly — no installation required:
+Produces `dist/mailcowclient_<version>_amd64.deb` for Debian, Ubuntu and derivatives. Install it with its dependencies:
 
 ```bash
-chmod +x "dist/Mailcow Client-<version>.AppImage"
-./"dist/Mailcow Client-<version>.AppImage"
+sudo apt install ./dist/mailcowclient_<version>_amd64.deb
 ```
 
 ### macOS (Apple Silicon) — DMG
@@ -74,7 +71,7 @@ electron-builder can cross-compile in many cases, but native Node modules (like 
 ### Why sign?
 
 Unsigned builds trigger security warnings on all three platforms:
-- **Windows**: SmartScreen shows *"Windows protected your PC"*
+- **Windows**: SmartScreen shows *"Windows protected your PC"* and an unknown publisher; the `JAWS Developers SNC` name in the file properties is not a signature
 - **macOS**: Gatekeeper blocks launch unless bypassed manually
 - **Linux**: Signatures are optional but recommended for package repositories
 
@@ -105,7 +102,7 @@ Unsigned builds trigger security warnings on all three platforms:
 
    ```json
    "win": {
-       "target": ["portable", "msi"],
+       "target": ["portable", "nsis"],
        "certificateFile": "${env.CSC_LINK}",
        "certificatePassword": "${env.CSC_KEY_PASSWORD}",
        "timeStampServer": "http://timestamp.digicert.com"
@@ -142,14 +139,13 @@ Unsigned builds trigger security warnings on all three platforms:
 
 ### Linux Code-Signing
 
-AppImage does not use OS-level signatures. For distribution via package repositories (`.deb`, `.rpm`), sign with **GPG**:
+The `.deb` is not signed. Provide a detached **GPG** signature with it:
 
 ```bash
-# Sign an AppImage
-gpg --detach-sign --armor "dist/Mailcow Client-<version>.AppImage"
+gpg --detach-sign --armor dist/mailcowclient_<version>_amd64.deb
 ```
 
-Provide the `.asc` signature alongside the AppImage for users to verify.
+Provide the `.asc` signature alongside the package for users to verify.
 
 ---
 
@@ -160,8 +156,7 @@ Provide the `.asc` signature alongside the AppImage for users to verify.
 | Windows OV | Code-signing CA (DigiCert, Sectigo…) | ~$200–$500 USD |
 | Windows EV | Same CAs, hardware token required | ~$300–$700 USD |
 | macOS | Apple Developer Program | $99 USD |
-| Linux AppImage | GPG (free) | **Free** |
-| Linux .deb/.rpm repos | Distro-specific GPG key | **Free** |
+| Linux `.deb` | GPG key | **Free** |
 
 > **Note:** Open-source projects may qualify for **free or discounted** code-signing certificates from some CAs (e.g. SignPath Foundation offers free signing for OSS projects).
 

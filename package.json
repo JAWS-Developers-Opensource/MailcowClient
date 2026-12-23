@@ -2,6 +2,9 @@
   "name": "mailcowclient",
   "private": true,
   "version": "0.0.11",
+  "description": "Desktop client for Mailcow mail, calendars and contacts",
+  "author": "JAWS Developers SNC",
+  "homepage": "https://github.com/JAWS-Developers-Opensource/MailcowClient",
   "type": "module",
   "main": "dist-electron/main.js",
   "scripts": {

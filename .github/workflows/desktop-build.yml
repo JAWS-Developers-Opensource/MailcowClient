@@ -46,8 +46,8 @@ jobs:
         run: |
           node <<'NODE'
           const targets = {
-            windows: { platform: 'windows', label: 'Windows', runner: 'windows-latest', os: 'win', arch: 'x64', files: '*.exe,*.msi' },
-            linux: { platform: 'linux', label: 'Linux', runner: 'ubuntu-latest', os: 'linux', arch: 'x64', files: '*.AppImage' },
+            windows: { platform: 'windows', label: 'Windows', runner: 'windows-latest', os: 'win', arch: 'x64', files: '*.exe' },
+            linux: { platform: 'linux', label: 'Linux', runner: 'ubuntu-latest', os: 'linux', arch: 'x64', files: '*.deb' },
             macos: { platform: 'macos', label: 'macOS', runner: 'macos-latest', os: 'mac', arch: 'arm64', files: '*.dmg' },
           };
           if (process.env.PLATFORM !== 'all' && !Object.hasOwn(targets, process.env.PLATFORM)) process.exit(1);
@@ -105,8 +105,7 @@ jobs:
           name: mailcowclient-${{ needs.select.outputs.version }}-${{ matrix.platform }}
           path: |
             dist/*.exe
-            dist/*.msi
-            dist/*.AppImage
+            dist/*.deb
             dist/*.dmg
             dist/SHA256SUMS.txt
           retention-days: 1

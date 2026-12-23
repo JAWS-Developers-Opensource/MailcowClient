@@ -9,6 +9,7 @@
 /.github/CODEOWNERS            @StefanoCeschi @ilBiondojs @the-luccone
 /.coderabbit.yaml              @StefanoCeschi @ilBiondojs @the-luccone
 /electron-builder.json         @StefanoCeschi @ilBiondojs @the-luccone
+/installer/                    @StefanoCeschi @ilBiondojs @the-luccone
 /package.json                  @StefanoCeschi @ilBiondojs @the-luccone
 /package-lock.json             @StefanoCeschi @ilBiondojs @the-luccone
 /.oxlintrc.json                @StefanoCeschi @ilBiondojs @the-luccone

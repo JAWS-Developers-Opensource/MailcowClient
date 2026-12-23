@@ -15,7 +15,7 @@ For a fictional browser-only preview, run `npm run build:preview` and `npm exec 
 
 ## Builds and updates
 
-The configured native targets are Windows x64 **MSI and portable EXE**, Linux x64 **AppImage**, and Apple Silicon **DMG**. See [building and verifying artifacts](docs/build-and-signing.md) for local commands with publication disabled. The manual **Desktop Build** workflow produces unsigned test files; nothing is published automatically.
+The configured native targets are Windows x64 **installer and portable EXE**, Linux x64 **DEB**, and Apple Silicon **DMG**. See [building and verifying artifacts](docs/build-and-signing.md) for local commands with publication disabled. The manual **Desktop Build** workflow produces unsigned test files; nothing is published automatically.
 
 The desktop update check reads published GitHub Releases. A workflow artifact is **not** an update, release, signature or endorsement.
 
