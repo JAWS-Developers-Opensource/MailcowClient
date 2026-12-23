@@ -26,14 +26,24 @@
         }
     },
     "linux": {
-        "target": "AppImage",
-        "category": "Utility"
+        "target": "deb",
+        "category": "Utility",
+        "maintainer": "JAWS Developers SNC",
+        "vendor": "JAWS Developers SNC"
     },
     "win": {
         "target": [
             "portable",
-            "msi"
+            "nsis"
         ]
+    },
+    "nsis": {
+        "oneClick": false,
+        "allowToChangeInstallationDirectory": true,
+        "include": "installer/installer.nsh",
+        "installerSidebar": "installer/sidebar.bmp",
+        "uninstallerSidebar": "installer/sidebar.bmp",
+        "installerHeader": "installer/header.bmp"
     },
     "electronFuses": {
         "runAsNode": false,

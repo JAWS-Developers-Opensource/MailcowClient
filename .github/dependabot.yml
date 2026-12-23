@@ -11,6 +11,10 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+      # These only install together, major versions included.
+      react:
+        patterns: [react, react-dom, '@types/react', '@types/react-dom']
+        update-types: [major]
   - package-ecosystem: github-actions
     directory: /
     schedule:
