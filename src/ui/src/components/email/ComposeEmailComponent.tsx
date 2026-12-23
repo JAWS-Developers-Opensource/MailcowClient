@@ -36,7 +36,7 @@ const ComposeEmailComponent: React.FC<ComposeEmailProps> = ({
     const { t } = useLanguage();
     const l = useInlineText();
     const [link, setLink] = useState<string | null>(null);
-    const savedRange = useRef<Range>();
+    const savedRange = useRef<Range | undefined>(undefined);
     const [to, setTo] = useState(seed?.to ?? initialTo);
     const [cc, setCc] = useState(seed?.cc ?? '');
     const [bcc, setBcc] = useState(seed?.bcc ?? '');
@@ -48,13 +48,13 @@ const ComposeEmailComponent: React.FC<ComposeEmailProps> = ({
     const [font, setFont] = useState('Arial');
     const [fontSize, setFontSize] = useState('14');
     const editorRef = useRef<HTMLDivElement>(null);
-    const submissionRef = useRef<{ content: string; id: string }>();
+    const submissionRef = useRef<{ content: string; id: string } | undefined>(undefined);
 
     // Initialize editor content
     useEffect(() => {
         if (editorRef.current) {
             const body = seed?.body ?? initialBody;
-            // eslint-disable-next-line no-restricted-syntax -- both branches escape or sanitize
+            // oxlint-disable-next-line security/no-unsafe-syntax -- both branches escape or sanitize
             editorRef.current.innerHTML = seed?.isHtml === false ? textHtml(body) : formattedHtml(body);
         }
     }, [initialBody, seed]);

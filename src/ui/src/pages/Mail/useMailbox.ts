@@ -11,7 +11,7 @@ export function useMailbox(account:MailAccount) {
     const [search,setSearch] = useState<MailSearch>({});
     const [messages,setMessages] = useState<MailMessage[]>([]);
     const [next,setNext] = useState<number>();
-    const validity = useRef<string>();
+    const validity = useRef<string | undefined>(undefined);
     const [folderErr,setFolderErr] = useState(false);
     const [listErr,setListErr] = useState(false);
     const [bodyErr,setBodyErr] = useState(false);
