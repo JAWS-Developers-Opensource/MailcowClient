@@ -8,7 +8,7 @@
 
 | Check | What passing demonstrates |
 | --- | --- |
-| Code - Quality - Check | ESLint passes, including the security rules in `eslint.config.js`; both TypeScript projects type-check; Vitest meets the thresholds in `vitest.config.ts`, which measure `src/electron/` (the renderer is tested, but not measured). |
+| Code - Quality - Check | oxlint passes, including the security rules in `.oxlintrc.json` and `oxlint-security.js`; both TypeScript projects type-check; Vitest meets the thresholds in `vitest.config.ts`, which measure `src/electron/` (the renderer is tested, but not measured). |
 | Code - Security - Check | gitleaks over the whole Git history, actionlint, and zizmor. |
 | Dependencies - Security - Check | `npm audit` reports nothing for shipped packages and nothing high or critical for tooling; registry signatures verify; on pull requests, GitHub reviews the changed dependencies. A new advisory can turn this red without a code change: update the package, don't silence the check. |
 | Code - Security - TypeScript / Workflows | CodeQL, in `codeql.yml`: pull requests to `master`, pushes to `master` and weekly. Its result doesn't hold back the full tests. |
