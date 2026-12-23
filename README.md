@@ -2,6 +2,16 @@
 
 An unofficial desktop mail, calendar and contacts client for [Mailcow](https://mailcow.email), built with Electron, React and TypeScript. This project is not affiliated with Mailcow or the mailcow-dockerized project. It is under development; do not treat a successful build or browser demo as a production-readiness guarantee.
 
+## ⚠️ Severe Security Issues
+
+I'm **not a security** expert, so I may not know how to properly identify or fix every security vulnerability.
+
+If you find any severe security issues, vulnerabilities, or potential security risks in this project, please let me know.
+
+Any security-related contribution, report, or suggestion is greatly appreciated.
+
+I'm always open to feedback and help to make this project more secure.
+
 ## Develop locally
 
 Use Node.js **22** and the [OS prerequisites](CONTRIBUTING.md#set-up-a-checkout), especially libsecret on Linux or the native build tools on Windows.
