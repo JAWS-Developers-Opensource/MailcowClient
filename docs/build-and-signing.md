@@ -172,4 +172,21 @@ Run **Actions → Desktop Build → Run workflow** and choose a platform. The ve
 
 Platforms build independently. Choosing **all** on the default branch also creates a **draft** pre-release `v<version>` with every installer and one `SHA256SUMS.txt`. If only macOS fails, the draft is created without it and says so; if Windows or Linux fails, there is no draft. A version that already has a release or draft is refused.
 
-To release, a maintainer downloads and tests the draft's files, verifies the checksums, signs them where certificates are available, and publishes the draft by hand. The in-app update check reads published GitHub Releases.
+To release, a maintainer downloads and tests the draft's files, verifies the checksums, signs them where certificates are available, and publishes the draft by hand.
+
+## Automatic updates
+
+`src/electron/updater.ts` compares the running version with GitHub's latest release at startup and every six hours. Drafts and pre-releases are ignored: the workflow marks its draft as a pre-release, so **untick "Set as a pre-release" when publishing**, or nobody is offered the update.
+
+A newer version is downloaded in the background and checked against the SHA-256 digest GitHub reports for the file. The user then chooses when to install:
+
+| Installed from | What **Install now** does |
+|---|---|
+| Windows installer | Closes the app and opens the new installer in update mode |
+| Linux DEB | Installs with `apt-get` after the system password prompt, then restarts the app |
+| macOS DMG | Closes the app and opens the DMG, to drag into Applications |
+| Windows portable EXE | Not available; the dialog links to the release page |
+
+The file names must stay the ones electron-builder and the workflow produce now. If a file or its digest is missing, or the download fails, the dialog only links to the release page.
+
+The digest detects a damaged or altered download. It does not prove who built the release: anyone able to publish releases in this repository can update every installation. Only code signing, with the app checking the signature, would close that gap.

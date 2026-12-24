@@ -23,6 +23,8 @@ type ParsedContact = {
 
 type UpdateInfo = {
     updateAvailable: boolean;
+    /** The installer is downloaded and verified, so installUpdate() can run it. */
+    ready: boolean;
     currentVersion: string;
     latestVersion: string;
     releaseUrl: string;
@@ -80,6 +82,7 @@ interface Window {
         cardDeleteContact: (vCard: DAVVCard) => Promise<void>;
         // Updater
         checkForUpdates: () => Promise<UpdateInfo>;
+        installUpdate: () => Promise<void>;
         getAppVersion: () => Promise<string>;
     };
 }

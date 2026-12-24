@@ -46,8 +46,9 @@ export function createDemoBridge(): Window['electron'] {
         auth, mail: createMail(), desktop, sieve: createSieve(), ...dav,
         // A demo tab cannot receive native notifications.
         onNotificationOpen: () => () => {},
+        async installUpdate() { throw new Error('Updates are not available in the preview.') },
         async checkForUpdates() {
-            return { updateAvailable: false, currentVersion: 'demo', latestVersion: 'demo', releaseUrl: '', releaseName: '', releaseNotes: '' }
+            return { updateAvailable: false, ready: false, currentVersion: 'demo', latestVersion: 'demo', releaseUrl: '', releaseName: '', releaseNotes: '' }
         },
         async getAppVersion() { return 'demo' },
     }
