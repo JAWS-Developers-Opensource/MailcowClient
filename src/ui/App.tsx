@@ -53,19 +53,29 @@ export function NotificationNavigation() {
   return null;
 }
 
+const UPDATE_INTERVAL = 6 * 60 * 60 * 1000;
+
 function App() {
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
 
   useEffect(() => {
-    window.electron.checkForUpdates()
+    let offered = '';
+    const check = () => window.electron.checkForUpdates()
       .then((info) => {
-        if (info.updateAvailable) {
+        // Offer each version once per session, and again only if its installer becomes ready.
+        const offer = `${info.latestVersion} ${info.ready}`;
+        if (info.updateAvailable && offer !== offered) {
+          offered = offer;
           setUpdateInfo(info);
         }
       })
       .catch(() => {
         // Silently ignore update check failures (e.g. no network)
       });
+    void check();
+    // The app can stay in the tray for days.
+    const timer = window.setInterval(check, UPDATE_INTERVAL);
+    return () => window.clearInterval(timer);
   }, []);
 
   return (
@@ -78,6 +88,7 @@ function App() {
                   <NotificationNavigation />
                   {updateInfo && (
                     <UpdateModal
+                      ready={updateInfo.ready}
                       currentVersion={updateInfo.currentVersion}
                       latestVersion={updateInfo.latestVersion}
                       releaseName={updateInfo.releaseName}

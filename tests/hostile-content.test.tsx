@@ -53,7 +53,7 @@ describe('hostile message HTML', () => {
 });
 
 describe('update prompt', () => {
-    const show = (releaseUrl: string) => render(<LanguageProvider><UpdateModal currentVersion="1.0.0" latestVersion="2.0.0"
+    const show = (releaseUrl: string) => render(<LanguageProvider><UpdateModal ready={false} currentVersion="1.0.0" latestVersion="2.0.0"
         releaseUrl={releaseUrl} releaseName="" releaseNotes="" onDismiss={() => {}} /></LanguageProvider>);
     it('links only to releases of this repository', () => {
         show('https://github.com/JAWS-Developers-Opensource/MailcowClient/releases/tag/v2.0.0');
