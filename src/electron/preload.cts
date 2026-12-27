@@ -55,6 +55,7 @@ const bridge: Window['electron'] = {
   cardUpdateContact: params => ipcRenderer.invoke('cardUpdateContact', params),
   cardDeleteContact: vCard => ipcRenderer.invoke('cardDeleteContact', { vCard }),
   checkForUpdates: () => ipcRenderer.invoke('checkForUpdates'),
+  installUpdate: () => ipcRenderer.invoke('installUpdate'),
   getAppVersion: () => ipcRenderer.invoke('getAppVersion'),
 };
 
