@@ -13,7 +13,7 @@ import { attachDesktop } from './desktop.js';
 import { fetchReminderCandidates } from './calendarService.js';
 import { mailAccountKey, type MailAccount } from './core/mail.js';
 import { fetchContacts, createContact, updateContact, deleteContact } from './carddav.js';
-import { checkForUpdates, getAppVersion } from './updater.js';
+import { checkForUpdates, getAppVersion, installUpdate } from './updater.js';
 import Logger from './helpers/Logger.js';
 
 if (!app.isPackaged && process.env.MAILCOW_TEST_PROFILE) {
@@ -77,6 +77,7 @@ if (!app.requestSingleInstanceLock()) {
         trustedHandle('cardUpdateContact', updateContact);
         trustedHandle('cardDeleteContact', deleteContact);
         trustedHandle('checkForUpdates', checkForUpdates);
+        trustedHandle('installUpdate', installUpdate);
         trustedHandle('getAppVersion', getAppVersion);
         app.once('before-quit', () => closeConnection());
         mainWindow.once('closed', () => app.quit());
